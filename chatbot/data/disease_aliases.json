@@ -1,0 +1,365 @@
+{
+  "_meta": {
+    "status": "DRAFT - requires review by the Public Health Specialist / IDSR Consultant and a Kiswahili reviewer",
+    "purpose": "Deterministic alias, synonym and stage-keyword matching for query normalisation (workplan 3.1, 7.3). Matching only - nothing here is shown to users.",
+    "mvp_diseases": "Keys match the Frappe app's priority disease keys (Alert Threshold Config). List from 'Signs & Symptoms for Priority Diseases & Events' (MoH IDSR), plus malaria.",
+    "vocabulary_2026_10": "Stage phrases added 2026-10-08 from generic CHP phrasing and the hard evaluation set's misses; pending Public Health Specialist and Kiswahili reviewer approval.",
+    "vocabulary_2026_10_09": "Kiswahili inflected forms of 'ripoti' and 'julisha' added 2026-10-09 to notification after CHP reporting questions were missed; pending Kiswahili reviewer approval.",
+    "vocabulary_2026_11_02": "Sheng / code-switching added 2026-11-02: Swahili-prefixed English verbs are matched as their English root (normalise.sheng_verb_root: 'nimrefer' -> 'refer', 'nimcheki' -> 'check'), and 'check again', 'check tena', 'visit tena' added to follow_up. Pending Kiswahili reviewer approval."
+  },
+  "diseases": {
+    "afp-polio": {
+      "label": "Polio / acute flaccid paralysis (AFP)",
+      "aliases": [
+        "polio",
+        "poliomyelitis",
+        "afp",
+        "acute flaccid paralysis",
+        "kupooza"
+      ]
+    },
+    "anthrax": {
+      "label": "Anthrax",
+      "aliases": [
+        "anthrax",
+        "kimeta"
+      ]
+    },
+    "awd-cholera": {
+      "label": "Cholera / acute watery diarrhoea (AWD)",
+      "aliases": [
+        "cholera",
+        "kolera",
+        "acute watery diarrhoea",
+        "acute watery diarrhea",
+        "awd",
+        "kipindupindu"
+      ]
+    },
+    "covid-sari": {
+      "label": "Severe acute respiratory infection (SARI) / COVID-19",
+      "aliases": [
+        "covid",
+        "covid 19",
+        "covid19",
+        "coronavirus",
+        "corona",
+        "korona",
+        "sari",
+        "severe acute respiratory infection",
+        "sars"
+      ]
+    },
+    "malaria": {
+      "label": "Malaria",
+      "aliases": [
+        "malaria",
+        "homa ya malaria",
+        "plasmodium"
+      ]
+    },
+    "measles": {
+      "label": "Measles",
+      "aliases": [
+        "measles",
+        "rubeola",
+        "surua",
+        "ukambi"
+      ]
+    },
+    "meningococcal-meningitis": {
+      "label": "Meningococcal meningitis",
+      "aliases": [
+        "meningitis",
+        "meningococcal meningitis",
+        "meningococcal",
+        "uti wa mgongo",
+        "homa ya uti wa mgongo"
+      ]
+    },
+    "rabies": {
+      "label": "Rabies",
+      "aliases": [
+        "rabies",
+        "kichaa cha mbwa",
+        "dog bite",
+        "animal bite",
+        "kuumwa na mbwa",
+        "bitten by a dog",
+        "bitten by an animal",
+        "dog bit",
+        "ameumwa na mbwa"
+      ]
+    },
+    "rift-valley-fever": {
+      "label": "Rift Valley fever (RVF)",
+      "aliases": [
+        "rift valley fever",
+        "rvf",
+        "homa ya bonde la ufa"
+      ]
+    },
+    "vhf": {
+      "label": "Viral haemorrhagic fever (VHF)",
+      "aliases": [
+        "viral haemorrhagic fever",
+        "viral hemorrhagic fever",
+        "haemorrhagic fever",
+        "hemorrhagic fever",
+        "vhf",
+        "ebola",
+        "evd",
+        "ebola virus disease",
+        "marburg",
+        "lassa",
+        "cchf",
+        "crimean congo",
+        "homa ya kuvuja damu"
+      ]
+    },
+    "yellow-fever": {
+      "label": "Yellow fever",
+      "aliases": [
+        "yellow fever",
+        "homa ya manjano"
+      ]
+    }
+  },
+  "unsupported_diseases": {
+    "mpox": [
+      "mpox",
+      "monkeypox",
+      "monkey pox"
+    ],
+    "dengue": [
+      "dengue"
+    ],
+    "typhoid": [
+      "typhoid",
+      "taifodi"
+    ],
+    "tuberculosis": [
+      "tuberculosis",
+      "tb",
+      "kifua kikuu"
+    ]
+  },
+  "stage_keywords": {
+    "case_definition": [
+      "case definition",
+      "symptoms",
+      "signs",
+      "how do i know",
+      "how to identify",
+      "identify",
+      "recognise",
+      "recognize",
+      "what does it look like",
+      "suspected case",
+      "dalili",
+      "ishara",
+      "nitajuaje",
+      "kutambua",
+      "how do i spot",
+      "spot",
+      "how can i tell",
+      "how to tell",
+      "look for",
+      "is it",
+      "could it be",
+      "what disease",
+      "what is this",
+      "je ni",
+      "ni ugonjwa gani",
+      "dalili zake"
+    ],
+    "immediate_action": [
+      "what should i do",
+      "what do i do",
+      "what to do",
+      "what should we do",
+      "first steps",
+      "immediate",
+      "nifanye nini",
+      "tufanye nini",
+      "nifanye",
+      "tufanye",
+      "hatua",
+      "hatua za haraka",
+      "first aid",
+      "right away",
+      "straight away",
+      "immediately",
+      "urgent",
+      "urgently",
+      "what next",
+      "what now",
+      "steps to take",
+      "how to respond",
+      "respond",
+      "handle",
+      "manage",
+      "tufanyeje",
+      "nifanyeje",
+      "tumfanyie nini",
+      "nimfanyie nini",
+      "huduma ya kwanza",
+      "mara moja",
+      "sasa hivi"
+    ],
+    "notification": [
+      "report",
+      "reporting",
+      "notify",
+      "notification",
+      "who do i tell",
+      "who should i inform",
+      "inform",
+      "alert",
+      "ripoti",
+      "kuripoti",
+      "nimjulishe nani",
+      "kujulisha",
+      "taarifa",
+      "who should i call",
+      "who to call",
+      "call",
+      "who needs to know",
+      "who must know",
+      "tell",
+      "nimwambie nani",
+      "nimwambie",
+      "tumwambie nani",
+      "nimpigie simu nani",
+      "piga simu",
+      "arifu",
+      "kuarifu",
+      "nimripoti",
+      "niripoti",
+      "naripoti",
+      "ninaripoti",
+      "nitaripoti",
+      "nimeripoti",
+      "turipoti",
+      "tunaripoti",
+      "tutaripoti",
+      "aripoti",
+      "ataripoti",
+      "aripotiwe",
+      "iripotiwe",
+      "kuripotiwa",
+      "ripoti kwa nani",
+      "nijulishe nani",
+      "nimjulishe",
+      "tumjulishe",
+      "tumjulishe nani",
+      "nitamjulisha",
+      "wajulishe"
+    ],
+    "isolation": [
+      "isolate",
+      "isolation",
+      "separate",
+      "quarantine",
+      "kutenga",
+      "karantini",
+      "keep apart",
+      "keep away from others",
+      "tenga",
+      "mtenge"
+    ],
+    "referral": [
+      "refer",
+      "referral",
+      "send to hospital",
+      "send to facility",
+      "take to hospital",
+      "rufaa",
+      "kumpeleka hospitali",
+      "hospitali",
+      "clinic",
+      "health centre",
+      "health center",
+      "health facility",
+      "dispensary",
+      "where do i take",
+      "where to take",
+      "where should i take",
+      "go to the clinic",
+      "go to hospital",
+      "zahanati",
+      "kituo cha afya",
+      "nimpeleke",
+      "nimpeleke wapi",
+      "apelekwe",
+      "kumpeleka"
+    ],
+    "ipc": [
+      "infection prevention",
+      "ipc",
+      "protect myself",
+      "protective equipment",
+      "ppe",
+      "kujikinga",
+      "usafi"
+    ],
+    "specimen_collection": [
+      "specimen",
+      "sample",
+      "stool sample",
+      "blood sample",
+      "swab",
+      "lab test",
+      "laboratory",
+      "sampuli",
+      "maabara"
+    ],
+    "community_action": [
+      "community",
+      "household",
+      "village",
+      "neighbours",
+      "neighbors",
+      "health education",
+      "jamii",
+      "hatua za jamii",
+      "hatua za kijamii",
+      "kaya",
+      "kijiji",
+      "elimu ya afya",
+      "prevent",
+      "prevention",
+      "protect",
+      "protection",
+      "at home",
+      "awareness",
+      "herders",
+      "nyumbani",
+      "kuzuia",
+      "kinga",
+      "zijikinge",
+      "tujikinge",
+      "wajikinge"
+    ],
+    "follow_up": [
+      "follow up",
+      "follow-up",
+      "contacts",
+      "contact tracing",
+      "ufuatiliaji",
+      "kufuatilia",
+      "after treatment",
+      "check on",
+      "monitor",
+      "monitoring",
+      "visit again",
+      "revisit",
+      "baada ya matibabu",
+      "kumtembelea tena",
+      "kumfuatilia",
+      "check again",
+      "check tena",
+      "visit tena"
+    ]
+  }
+}

@@ -1,0 +1,20 @@
+# Install: replace the <...> placeholders, copy to /etc/systemd/system/, then
+#   sudo systemctl daemon-reload && sudo systemctl enable --now krcs-chatbot
+[Unit]
+Description=KRCS Response Support Chatbot (BentoML)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=<service-user>
+WorkingDirectory=/opt/krcs-agents/chatbot
+EnvironmentFile=/opt/krcs-agents/chatbot/.env
+# Bind to 127.0.0.1 once nginx terminates TLS in front (docs/ai_server.md, hardening item 2).
+ExecStart=/opt/krcs-agents/chatbot/.venv/bin/bentoml serve krcs_chatbot.service:ChatbotService --host 0.0.0.0 --port 3100
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

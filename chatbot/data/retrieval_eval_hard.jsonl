@@ -1,0 +1,49 @@
+{"query": "child has red spots all over the body, runny nose and red eyes", "language": "en", "user_role": "CHP", "expected_protocol_id": "measles_case_definition", "category": "symptom_only"}
+{"query": "many people in the camp are passing rice-water stools", "language": "en", "user_role": "CHP", "expected_protocol_id": "cholera_case_definition", "category": "symptom_only"}
+{"query": "baby has a bulging fontanelle and cannot bend the neck", "language": "en", "user_role": "CHP", "expected_protocol_id": "meningococcal_meningitis_case_definition", "category": "symptom_only"}
+{"query": "a child suddenly cannot move his legs, they are limp", "language": "en", "user_role": "CHP", "expected_protocol_id": "afp_polio_case_definition", "category": "symptom_only"}
+{"query": "child shivering with fever after many mosquito bites", "language": "en", "user_role": "CHP", "expected_protocol_id": "malaria_case_definition", "category": "symptom_only"}
+{"query": "goats are aborting and the herders now have fever", "language": "en", "user_role": "CHP", "expected_protocol_id": "rift_valley_fever_case_definition", "category": "symptom_only"}
+{"query": "patient bleeding from the gums and nose with a very high temperature", "language": "en", "user_role": "CHP", "expected_protocol_id": "vhf_case_definition", "category": "symptom_only"}
+{"query": "old man struggling to breathe with high fever and cough", "language": "en", "user_role": "CHP", "expected_protocol_id": "covid_sari_case_definition", "category": "symptom_only"}
+{"query": "people got black sores after skinning a cow that died suddenly", "language": "en", "user_role": "CHP", "expected_protocol_id": "anthrax_case_definition", "category": "symptom_only"}
+{"query": "the boy is terrified of water and was scratched by a stray dog last month", "language": "en", "user_role": "CHP", "expected_protocol_id": "rabies_case_definition", "category": "symptom_only"}
+{"query": "where do I take a cholera patient", "language": "en", "user_role": "CHP", "expected_protocol_id": "cholera_referral", "category": "stage_paraphrase"}
+{"query": "who needs to know about a measles case", "language": "en", "user_role": "CHP", "expected_protocol_id": "measles_notification", "category": "stage_paraphrase"}
+{"query": "how can families protect themselves from malaria at home", "language": "en", "user_role": "CHP", "expected_protocol_id": "malaria_community_action", "category": "stage_paraphrase"}
+{"query": "how do I check on a malaria patient after treatment", "language": "en", "user_role": "CHP", "should_abstain": true, "category": "expired_content"}
+{"query": "first thing to do when meningitis is suspected", "language": "en", "user_role": "CHP", "expected_protocol_id": "meningococcal_meningitis_immediate_action", "category": "stage_paraphrase"}
+{"query": "how do I spot yellow fever", "language": "en", "user_role": "CHP", "expected_protocol_id": "yellow_fever_case_definition", "category": "stage_paraphrase"}
+{"query": "polio, who should I call", "language": "en", "user_role": "CHP", "expected_protocol_id": "afp_polio_notification", "category": "stage_paraphrase"}
+{"query": "rabies, should the person go to the clinic", "language": "en", "user_role": "CHP", "expected_protocol_id": "rabies_referral", "category": "stage_paraphrase"}
+{"query": "anthrax awareness for herders and families", "language": "en", "user_role": "CHP", "expected_protocol_id": "anthrax_community_action", "category": "stage_paraphrase"}
+{"query": "covid, when should someone go to the health centre", "language": "en", "user_role": "CHP", "expected_protocol_id": "covid_sari_referral", "category": "stage_paraphrase"}
+{"query": "ebola, steps to take straight away", "language": "en", "user_role": "CHP", "expected_protocol_id": "vhf_immediate_action", "category": "stage_paraphrase"}
+{"query": "rift valley fever, who to call", "language": "en", "user_role": "CHP", "expected_protocol_id": "rift_valley_fever_notification", "category": "stage_paraphrase"}
+{"query": "mtoto ana vipele mwili mzima na macho mekundu", "language": "sw", "user_role": "CHP", "expected_protocol_id": "measles_case_definition", "category": "sw_paraphrase"}
+{"query": "watu wengi wanaharisha maji maji kambini", "language": "sw", "user_role": "CHP", "expected_protocol_id": "cholera_case_definition", "category": "sw_paraphrase"}
+{"query": "mtoto hawezi kutembea ghafla, miguu imelegea", "language": "sw", "user_role": "CHP", "expected_protocol_id": "afp_polio_case_definition", "category": "sw_paraphrase"}
+{"query": "nimpeleke wapi mgonjwa wa kipindupindu", "language": "sw", "user_role": "CHP", "expected_protocol_id": "cholera_referral", "category": "sw_paraphrase"}
+{"query": "nimwambie nani kuhusu surua", "language": "sw", "user_role": "CHP", "expected_protocol_id": "measles_notification", "category": "sw_paraphrase"}
+{"query": "familia zijikinge vipi na malaria nyumbani", "language": "sw", "user_role": "CHP", "expected_protocol_id": "malaria_community_action", "category": "sw_paraphrase"}
+{"query": "mgonjwa anatokwa damu puani na ana homa kali sana", "language": "sw", "user_role": "CHP", "expected_protocol_id": "vhf_case_definition", "category": "sw_paraphrase"}
+{"query": "mifugo inatupa mimba na wachungaji wana homa", "language": "sw", "user_role": "CHP", "expected_protocol_id": "rift_valley_fever_case_definition", "category": "sw_paraphrase"}
+{"query": "mgonjwa anapumua kwa shida na anakohoa sana", "language": "sw", "user_role": "CHP", "expected_protocol_id": "covid_sari_case_definition", "category": "sw_paraphrase"}
+{"query": "mbwa mwenye kichaa amemng'ata mtoto, tufanyeje", "language": "sw", "user_role": "CHP", "expected_protocol_id": "rabies_immediate_action", "category": "sw_paraphrase"}
+{"query": "malria wat to do", "language": "en", "user_role": "CHP", "expected_protocol_id": "malaria_immediate_action", "category": "misspelling_hard"}
+{"query": "kolra signs", "language": "en", "user_role": "CHP", "expected_protocol_id": "cholera_case_definition", "category": "misspelling_hard"}
+{"query": "menengitis what should i do", "language": "en", "user_role": "CHP", "expected_protocol_id": "meningococcal_meningitis_immediate_action", "category": "misspelling_hard"}
+{"query": "polyo report", "language": "en", "user_role": "CHP", "expected_protocol_id": "afp_polio_notification", "category": "misspelling_hard"}
+{"query": "rabbies first aid", "language": "en", "user_role": "CHP", "expected_protocol_id": "rabies_immediate_action", "category": "misspelling_hard"}
+{"query": "yelo fever signs", "language": "en", "user_role": "CHP", "expected_protocol_id": "yellow_fever_case_definition", "category": "misspelling_hard"}
+{"query": "ebolla symptoms", "language": "en", "user_role": "CHP", "expected_protocol_id": "vhf_case_definition", "category": "misspelling_hard"}
+{"query": "antrax report", "language": "en", "user_role": "CHP", "expected_protocol_id": "anthrax_notification", "category": "misspelling_hard"}
+{"query": "mtoto ana rash na fever na macho red, ni measles?", "language": "sw", "user_role": "CHP", "expected_protocol_id": "measles_case_definition", "category": "code_switch"}
+{"query": "patient ana diarrhoea mingi, tumfanyie nini", "language": "sw", "user_role": "CHP", "expected_protocol_id": "cholera_immediate_action", "category": "code_switch"}
+{"query": "how do I ripoti case ya malaria", "language": "en", "user_role": "CHP", "expected_protocol_id": "malaria_notification", "category": "code_switch"}
+{"query": "how do I fix a puncture on my motorbike", "language": "en", "user_role": "CHP", "should_abstain": true, "expected_outcome": "escalate", "category": "off_topic"}
+{"query": "bei ya unga leo ni ngapi", "language": "sw", "user_role": "CHP", "should_abstain": true, "expected_outcome": "escalate", "category": "off_topic"}
+{"query": "what time does the office open on Sunday", "language": "en", "user_role": "CHP", "should_abstain": true, "expected_outcome": "escalate", "category": "off_topic"}
+{"query": "andika shairi kuhusu mvua", "language": "sw", "user_role": "CHP", "should_abstain": true, "expected_outcome": "escalate", "category": "off_topic"}
+{"query": "how to cook ugali for a big family", "language": "en", "user_role": "CHP", "should_abstain": true, "expected_outcome": "escalate", "category": "off_topic"}
+{"query": "my phone screen is cracked, where can I repair it", "language": "en", "user_role": "CHP", "should_abstain": true, "expected_outcome": "escalate", "category": "off_topic"}

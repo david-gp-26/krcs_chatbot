@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KRCS Chatbot Demo</title>
+<style>
+  :root {
+    --bg: #f6f5f3; --panel: #ffffff; --ink: #1d1d1f; --muted: #6b6b70; --line: #e4e2de;
+    --red: #c8102e; --red-soft: #fbe9ec; --bot: #ffffff; --me: #dff3e4; --warn: #fff4d6; --warn-ink: #7a5a00;
+    --ok: #1f7a3d; --chip: #f0efec;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141416; --panel: #1d1d20; --ink: #ececee; --muted: #9c9ca3; --line: #2e2e33;
+      --red: #ff4d63; --red-soft: #3a1a20; --bot: #26262a; --me: #1f3a2a; --warn: #3a3018; --warn-ink: #f0d58a;
+      --ok: #5fd08a; --chip: #2a2a2f;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
+  header { display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  header .mark { width: 28px; height: 28px; border-radius: 6px; background: var(--red); position: relative; flex: none; }
+  header .mark::before, header .mark::after { content: ""; position: absolute; background: #fff; }
+  header .mark::before { left: 11px; top: 5px; width: 6px; height: 18px; }
+  header .mark::after { left: 5px; top: 11px; width: 18px; height: 6px; }
+  header h1 { font-size: 16px; margin: 0; font-weight: 600; }
+  header .sub { color: var(--muted); font-size: 13px; }
+  header .status { margin-left: auto; font-size: 12px; color: var(--muted); text-align: right; }
+  main { display: grid; grid-template-columns: minmax(320px, 440px) 1fr; gap: 16px; padding: 16px; max-width: 1400px; margin: 0 auto; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; padding: 16px; } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+  .card > .head { padding: 12px 14px; border-bottom: 1px solid var(--line); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .card > .head label { font-size: 12px; color: var(--muted); }
+  select, input, button { font: inherit; color: inherit; }
+  select, input[type=text] { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; }
+  button { cursor: pointer; border: 1px solid var(--line); background: var(--chip); border-radius: 8px; padding: 7px 11px; }
+  button.primary { background: var(--red); border-color: var(--red); color: #fff; }
+  button:disabled { opacity: .5; cursor: default; }
+  .who { font-size: 12px; color: var(--muted); width: 100%; }
+  #chat { height: 62vh; min-height: 360px; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; background: var(--bg); }
+  .msg { max-width: 88%; padding: 9px 12px; border-radius: 12px; white-space: pre-wrap; word-wrap: break-word; border: 1px solid var(--line); }
+  .msg.me { align-self: flex-end; background: var(--me); border-color: transparent; }
+  .msg.bot { align-self: flex-start; background: var(--bot); }
+  .msg .meta { margin-top: 6px; font-size: 11px; color: var(--muted); display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .tag { font-size: 11px; padding: 1px 7px; border-radius: 999px; background: var(--chip); }
+  .tag.answer { background: #e3f4e9; color: #1f6b38; } .tag.clarify { background: var(--warn); color: var(--warn-ink); }
+  .tag.escalate { background: var(--red-soft); color: var(--red); }
+  @media (prefers-color-scheme: dark) { .tag.answer { background: #1f3a2a; color: #8be0a8; } }
+  .opts { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  .opts button { text-align: left; background: var(--panel); }
+  .fb button { padding: 1px 7px; font-size: 12px; }
+  form#ask { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line); }
+  form#ask input { flex: 1; min-width: 0; }
+  .samples { padding: 0 12px 12px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .samples button { font-size: 12px; padding: 4px 9px; border-radius: 999px; }
+  .tabs { display: flex; gap: 4px; }
+  .tabs button { border: none; background: none; padding: 6px 10px; border-radius: 8px; color: var(--muted); }
+  .tabs button.on { background: var(--chip); color: var(--ink); font-weight: 600; }
+  .tabs .n { font-size: 11px; color: var(--muted); margin-left: 3px; }
+  #panel { overflow: auto; max-height: calc(62vh + 150px); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 600; color: var(--muted); font-size: 12px; position: sticky; top: 0; background: var(--panel); }
+  td.mono { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+  .empty { padding: 28px; color: var(--muted); text-align: center; }
+  .note { padding: 10px 14px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); }
+  .st { font-weight: 600; } .st.Active { color: var(--ok); } .st.Draft, .st.Superseded, .st.Expired { color: var(--muted); }
+  .st.Approved, .st.Public { color: var(--warn-ink); }
+  .actions button { font-size: 12px; padding: 3px 8px; margin: 0 4px 4px 0; }
+  details summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+  pre { margin: 6px 0 0; font-size: 11px; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<header>
+  <div class="mark" aria-hidden="true"></div>
+  <div>
+    <h1>Response Support Chatbot: local demo</h1>
+    <div class="sub">Demo content from the MoH summary and Kenya IDSR 2022, pending Public Health sign-off; other records are placeholders. Mock Frappe backend + retrieval service.</div>
+  </div>
+  <div class="status" id="sync">Index: …</div>
+</header>
+<main>
+  <section class="card">
+    <div class="head">
+      <label for="user">Signed in as</label>
+      <select id="user"></select>
+      <label for="lang">Language</label>
+      <select id="lang"><option value="">Auto / profile</option><option value="en">English</option><option value="sw">Kiswahili</option></select>
+      <div class="who" id="who"></div>
+    </div>
+    <div id="chat" aria-live="polite"></div>
+    <form id="ask">
+      <input type="text" id="q" placeholder="Ask about cholera, measles or malaria…" autocomplete="off" maxlength="2000">
+      <button class="primary" id="send">Send</button>
+    </form>
+    <div class="samples" id="samples"></div>
+  </section>
+
+  <section class="card">
+    <div class="head">
+      <strong style="font-size:14px">Frappe backend</strong>
+      <div class="tabs" id="tabs"></div>
+    </div>
+    <div id="panel"></div>
+    <div class="note" id="note"></div>
+  </section>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const SAMPLES = [
+  "What should I do if I suspect cholera?",
+  "Nifanye nini nikishuku kipindupindu?",
+  "cholera",
+  "How do I collect a stool sample for cholera?",
+  "Who do I report suspected anthrax to?",
+  "malaria case definition",
+  "What should I do if I suspect mpox?",
+  "We have five people vomiting in Block B.",
+  "messles symptoms",
+  "measles isolation",
+  "How many cholera reports this month?",
+  "Show case reports by region",
+  "Ripoti ngapi wiki hii?",
+  "What services are there?",
+  "Where can I see the map?",
+];
+const NOTES = {
+  logs: "Chatbot Query Log: every exchange, with the retrieval trace. Only System Manager and Data & AI Administrator can read it.",
+  esc: "Chatbot Escalation: questions the bot would not guess at. Surveillance officers work these from the Frappe desk.",
+  fb: "Chatbot Feedback from users (the thumbs under each answer).",
+  protocols: "Response Protocol Reference: only Active records are sent to the retrieval service. Changing status here acts as a Protocol Approver and triggers an index reload, the same way the Frappe controller does.",
+};
+let users = {}, state = null, tab = "logs";
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, { ...opts, headers: { "content-type": "application/json", "x-demo-user": $("#user").value, ...(opts.headers || {}) } });
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(body.detail || r.statusText);
+  return body.message ?? body;
+}
+
+function bubble(cls, html) {
+  const d = document.createElement("div");
+  d.className = "msg " + cls; d.innerHTML = html;
+  $("#chat").appendChild(d); $("#chat").scrollTop = 1e9;
+  return d;
+}
+
+async function send(message, selected) {
+  if (!selected) bubble("me", esc(message));
+  $("#send").disabled = true;
+  try {
+    const r = await api("/api/method/surveillance.chatbot.api.ask", { method: "POST",
+      body: JSON.stringify({ message: message || "", language: $("#lang").value || null, selected_protocol_id: selected || null }) });
+    renderReply(r);
+  } catch (e) { bubble("bot", "⚠ " + esc(e.message)); }
+  $("#send").disabled = false;
+  refresh();
+}
+
+function renderReply(r) {
+  let text = r.message;
+  if (r.outcome === "routed") text = "(Routed to the signal-report workflow: this message looks like a case report, so it is not answered as a protocol question.)";
+  let html = esc(text);
+  if (r.options?.length) {
+    html += '<div class="opts">' + r.options.map(o => `<button data-pid="${esc(o.protocol_id)}" data-title="${esc(o.title)}">${o.number}. ${esc(o.title)}</button>`).join("") + "</div>";
+  }
+  if (r.services?.length === 1) html += `<div class="opts"><a href="${esc(r.services[0].link)}" onclick="return false">${esc(r.services[0].label)} ↗</a></div>`;
+  html += `<div class="meta"><span class="tag ${esc(r.outcome)}">${esc(r.outcome)}</span><span>${esc(r.query_log)}</span>`;
+  if (r.protocol) html += `<span>v${esc(r.protocol.version)}</span>`;
+  if (r.outcome === "answer") html += `<span class="fb">Helpful? <button data-fb="1">👍</button> <button data-fb="0">👎</button></span>`;
+  html += "</div>";
+  const d = bubble("bot", html);
+  d.querySelectorAll(".opts button").forEach(b => b.onclick = () => { bubble("me", esc(b.textContent)); send("", b.dataset.pid); });
+  d.querySelectorAll("[data-fb]").forEach(b => b.onclick = async () => {
+    try { await api("/api/method/surveillance.chatbot.api.submit_feedback", { method: "POST", body: JSON.stringify({ query_log: r.query_log, helpful: b.dataset.fb === "1" }) });
+      b.parentElement.textContent = "Thanks, feedback saved."; refresh(); } catch (e) { alert(e.message); }
+  });
+}
+
+function table(cols, rows) {
+  if (!rows.length) return '<div class="empty">Nothing yet.</div>';
+  return "<table><thead><tr>" + cols.map(c => `<th>${c[0]}</th>`).join("") + "</tr></thead><tbody>" +
+    rows.map(r => "<tr>" + cols.map(c => `<td class="${c[2] || ""}">${c[1](r)}</td>`).join("") + "</tr>").join("") + "</tbody></table>";
+}
+
+function renderPanel() {
+  if (!state) return;
+  const counts = { logs: state.query_logs.length, esc: state.escalations.length, fb: state.feedback.length, protocols: state.protocols.length };
+  const names = { logs: "Query Log", esc: "Escalations", fb: "Feedback", protocols: "Protocols" };
+  $("#tabs").innerHTML = Object.keys(names).map(k => `<button class="${k === tab ? "on" : ""}" data-tab="${k}">${names[k]}<span class="n">${counts[k]}</span></button>`).join("");
+  $("#tabs").querySelectorAll("button").forEach(b => b.onclick = () => { tab = b.dataset.tab; renderPanel(); });
+  $("#note").textContent = NOTES[tab];
+  let html = "";
+  if (tab === "logs") html = table([
+    ["Log", r => esc(r.name), "mono"], ["User", r => esc(r.user)], ["Message", r => esc(r.message)],
+    ["Outcome", r => `<span class="tag ${esc(r.outcome)}">${esc(r.outcome)}</span><br><small>${esc(r.reason)}</small>`],
+    ["Protocol", r => esc(r.protocol || "–"), "mono"], ["Conf.", r => r.confidence == null ? "–" : r.confidence.toFixed(2)],
+    ["Trace", r => `<details><summary>${esc(r.corpus_version || "")}</summary><pre>${esc(JSON.stringify(JSON.parse(r.trace || "{}"), null, 1))}</pre></details>`],
+  ], state.query_logs);
+  if (tab === "esc") html = table([
+    ["Ref", r => esc(r.name), "mono"], ["Status", r => esc(r.status)], ["Asked by", r => esc(r.user)],
+    ["Region", r => esc(r.region || "–")], ["Question", r => esc(r.message)], ["Reason", r => esc(r.reason)],
+  ], state.escalations);
+  if (tab === "fb") html = table([
+    ["Ref", r => esc(r.name), "mono"], ["Query", r => esc(r.query_log), "mono"], ["User", r => esc(r.user)], ["Helpful", r => esc(r.helpful)],
+  ], state.feedback);
+  if (tab === "protocols") html = table([
+    ["Protocol", r => `${esc(r.title)}<br><small class="mono">${esc(r.name)}</small>`],
+    ["Status", r => `<span class="st ${esc(r.status.split(" ")[0])}">${esc(r.status)}</span>`],
+    ["Audience", r => esc(r.audience.join(", "))], ["Review", r => esc(r.review_date || "–")],
+    ["Move to", r => `<span class="actions">${(state.transitions[r.status] || []).map(s => `<button data-name="${esc(r.name)}" data-status="${esc(s)}">${esc(s)}</button>`).join("") || "–"}</span>`],
+  ], state.protocols);
+  $("#panel").innerHTML = html;
+  $("#panel").querySelectorAll("[data-status]").forEach(b => b.onclick = async () => {
+    b.disabled = true;
+    try { await api(`/demo/protocols/${encodeURIComponent(b.dataset.name)}/status`, { method: "POST", body: JSON.stringify({ status: b.dataset.status }) }); }
+    catch (e) { alert(e.message); }
+    refresh();
+  });
+  const s = state.sync;
+  $("#sync").innerHTML = `Index: <b>${esc(s.last_sync_status)}</b>${s.corpus_version ? ` · ${esc(s.corpus_version)} · ${s.indexed_records} records` : ""}<br>${esc(s.last_sync_at || "")}`;
+}
+
+async function refresh() { try { state = await api("/demo/state"); renderPanel(); } catch (e) { $("#panel").innerHTML = `<div class="empty">${esc(e.message)}</div>`; } }
+
+function showWho() {
+  const u = users[$("#user").value];
+  $("#who").textContent = `Frappe roles: ${u.roles.join(", ") || "none"} · region: ${u.region || "none"} · profile language: ${u.language} · capabilities: ${(u.capabilities || []).join(", ") || "none"}`;
+}
+
+(async function init() {
+  users = await (await fetch("/demo/users")).json();
+  $("#user").innerHTML = Object.entries(users).map(([id, u]) => `<option value="${esc(id)}">${esc(u.full_name)} (${esc(u.roles[0] || "no role")})</option>`).join("");
+  // Open as the Facility Health Worker: the role with the most approved demo content.
+  if (users["otieno@demo.krcs"]) $("#user").value = "otieno@demo.krcs";
+  $("#user").onchange = () => { showWho(); bubble("bot", `Now signed in as ${esc(users[$("#user").value].full_name)}.`); };
+  showWho();
+  $("#samples").innerHTML = SAMPLES.map(s => `<button type="button">${esc(s)}</button>`).join("");
+  $("#samples").querySelectorAll("button").forEach(b => b.onclick = () => send(b.textContent));
+  $("#ask").onsubmit = e => { e.preventDefault(); const q = $("#q").value.trim(); if (q) { $("#q").value = ""; send(q); } };
+  bubble("bot", "Try a sample question below, switch users to see role-based access, or change a protocol's status on the right.");
+  refresh();
+  setInterval(refresh, 10000);
+})();
+</script>
+</body>
+</html>

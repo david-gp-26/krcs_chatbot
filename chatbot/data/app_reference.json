@@ -1,0 +1,144 @@
+{
+  "_meta": {
+    "status": "DRAFT - Kiswahili descriptions require review by a Kiswahili reviewer",
+    "purpose": "The KRCS surveillance app's services (pages) and places, for the chatbot's service directory and report counts (docs/frappe_interface.md §2b). Frappe sends the same block as `app` in the corpus payload; this file is the fallback for file mode, the demo and tests.",
+    "source": "KRCS-Surveillance-WebApp, 2026-10-12: frontend/src/data/sidebarMenu.js (labels, required capability), frontend/src/router/index.jsx (paths; sidebar items without a route are left out), surveillance/capabilities.py (descriptions). Regions: Kenya's 47 counties."
+  },
+  "url": "/surveillance",
+  "services": [
+    {
+      "key": "dashboard",
+      "label": "Dashboard",
+      "path": "/dashboard",
+      "capability": null,
+      "description": "Overview of surveillance activity",
+      "description_sw": "Muhtasari wa shughuli za ufuatiliaji",
+      "aliases": ["dashboard", "home page", "overview", "dashibodi"]
+    },
+    {
+      "key": "reports",
+      "label": "Reports",
+      "path": "/reports",
+      "capability": "view_reports",
+      "description": "View case reports",
+      "description_sw": "Angalia ripoti za visa",
+      "aliases": ["reports", "reports page", "case reports", "list of reports", "ripoti"]
+    },
+    {
+      "key": "record-health-signal",
+      "label": "Record Health Signal",
+      "path": "/record-health-signal",
+      "capability": null,
+      "description": "Submit a new case report",
+      "description_sw": "Wasilisha ripoti mpya ya kisa",
+      "aliases": ["record health signal", "record a health signal", "report a case", "submit a report", "new report", "report a signal", "submit a case", "ripoti tukio", "ripoti kisa"]
+    },
+    {
+      "key": "surveillance-map",
+      "label": "Surveillance Map",
+      "path": "/surveillance-map",
+      "capability": "view_surveillance_map",
+      "description": "View the surveillance map",
+      "description_sw": "Angalia ramani ya ufuatiliaji",
+      "aliases": ["surveillance map", "map", "ramani"]
+    },
+    {
+      "key": "alerts-signals",
+      "label": "Alerts & Signals",
+      "path": "/alerts-signals",
+      "capability": "view_alerts",
+      "description": "View alerts and signals",
+      "description_sw": "Angalia tahadhari na ishara",
+      "aliases": ["alerts and signals", "alerts", "signals", "tahadhari"]
+    },
+    {
+      "key": "data-explorer",
+      "label": "Data Explorer",
+      "path": "/data-explorer",
+      "capability": null,
+      "description": "Browse and filter surveillance data",
+      "description_sw": "Pitia na uchuje data ya ufuatiliaji",
+      "aliases": ["data explorer", "explore data"]
+    },
+    {
+      "key": "analytics",
+      "label": "Analytics",
+      "path": "/analytics",
+      "capability": "view_analytics",
+      "description": "View analytics dashboards",
+      "description_sw": "Angalia dashibodi za uchambuzi",
+      "aliases": ["analytics", "charts", "trends", "uchambuzi"]
+    },
+    {
+      "key": "ai-data-assistant",
+      "label": "AI Data Assistant",
+      "path": "/ai-data-assistant",
+      "capability": null,
+      "description": "Ask questions in chat (this assistant)",
+      "description_sw": "Uliza maswali kwa gumzo (msaidizi huyu)",
+      "aliases": ["ai data assistant", "ai assistant", "assistant", "chatbot"]
+    },
+    {
+      "key": "knowledge-base",
+      "label": "Knowledge Base",
+      "path": "/knowledge-base",
+      "capability": null,
+      "description": "Approved guidance documents",
+      "description_sw": "Nyaraka za miongozo iliyoidhinishwa",
+      "aliases": ["knowledge base", "documents", "guidelines library", "maktaba"]
+    },
+    {
+      "key": "channels",
+      "label": "Channels",
+      "path": "/channels",
+      "capability": null,
+      "description": "Reports received per channel (Mobile, SMS, USSD, WhatsApp, Web)",
+      "description_sw": "Ripoti zilizopokelewa kwa kila njia (Simu, SMS, USSD, WhatsApp, Wavuti)",
+      "aliases": ["channels", "channel stats", "njia"]
+    },
+    {
+      "key": "user-management",
+      "label": "User Management",
+      "path": "/user-management",
+      "capability": "view_users",
+      "description": "View user accounts",
+      "description_sw": "Angalia akaunti za watumiaji",
+      "aliases": ["user management", "users", "user accounts", "watumiaji"]
+    },
+    {
+      "key": "audit-log",
+      "label": "Audit Log",
+      "path": "/audit-log",
+      "capability": "view_audit_log",
+      "description": "View the change history of records",
+      "description_sw": "Angalia historia ya mabadiliko ya rekodi",
+      "aliases": ["audit log", "audit trail", "change history"]
+    },
+    {
+      "key": "settings",
+      "label": "Settings",
+      "path": "/settings",
+      "capability": null,
+      "description": "Your account and app settings",
+      "description_sw": "Mipangilio ya akaunti yako na programu",
+      "aliases": ["settings", "my settings", "mipangilio"]
+    },
+    {
+      "key": "help-center",
+      "label": "Help Center",
+      "path": "/help-center",
+      "capability": null,
+      "description": "Help and how-to guides for the app",
+      "description_sw": "Msaada na maelekezo ya kutumia programu",
+      "aliases": ["help center", "help centre", "user guide", "msaada"]
+    }
+  ],
+  "regions": [
+    "Baringo", "Bomet", "Bungoma", "Busia", "Elgeyo Marakwet", "Embu", "Garissa", "Homa Bay", "Isiolo", "Kajiado",
+    "Kakamega", "Kericho", "Kiambu", "Kilifi", "Kirinyaga", "Kisii", "Kisumu", "Kitui", "Kwale", "Laikipia", "Lamu",
+    "Machakos", "Makueni", "Mandera", "Marsabit", "Meru", "Migori", "Mombasa", "Murang'a", "Nairobi", "Nakuru",
+    "Nandi", "Narok", "Nyamira", "Nyandarua", "Nyeri", "Samburu", "Siaya", "Taita Taveta", "Tana River",
+    "Tharaka Nithi", "Trans Nzoia", "Turkana", "Uasin Gishu", "Vihiga", "Wajir", "West Pokot"
+  ],
+  "sub_counties": []
+}

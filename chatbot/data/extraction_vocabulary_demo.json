@@ -1,0 +1,184 @@
+{
+ "_meta": {
+  "purpose": "Stand-in for the Frappe vocabulary the caller sends to POST /extract, used by the extraction evaluation and tests. Symptoms are the surveillance app's fixtures; regions and sub-counties are the pilot sites."
+ },
+ "symptoms": [
+  {
+   "id": "Abdominal Pain",
+   "label": "Abdominal Pain",
+   "category": "Gastrointestinal"
+  },
+  {
+   "id": "Bloody Stool",
+   "label": "Bloody Stool",
+   "category": "Gastrointestinal"
+  },
+  {
+   "id": "Dehydration",
+   "label": "Dehydration",
+   "category": "Gastrointestinal"
+  },
+  {
+   "id": "Diarrhea",
+   "label": "Diarrhea",
+   "category": "Gastrointestinal"
+  },
+  {
+   "id": "Vomiting",
+   "label": "Vomiting",
+   "category": "Gastrointestinal"
+  },
+  {
+   "id": "Chest Pain",
+   "label": "Chest Pain",
+   "category": "Respiratory"
+  },
+  {
+   "id": "Cough",
+   "label": "Cough",
+   "category": "Respiratory"
+  },
+  {
+   "id": "Difficulty Breathing",
+   "label": "Difficulty Breathing",
+   "category": "Respiratory"
+  },
+  {
+   "id": "Runny Nose",
+   "label": "Runny Nose",
+   "category": "Respiratory"
+  },
+  {
+   "id": "Chills",
+   "label": "Chills",
+   "category": "Febrile/Systemic"
+  },
+  {
+   "id": "Fatigue",
+   "label": "Fatigue",
+   "category": "Febrile/Systemic"
+  },
+  {
+   "id": "Fever (hot body)",
+   "label": "Fever (hot body)",
+   "category": "Febrile/Systemic"
+  },
+  {
+   "id": "Headache",
+   "label": "Headache",
+   "category": "Febrile/Systemic"
+  },
+  {
+   "id": "Joint Pain",
+   "label": "Joint Pain",
+   "category": "Febrile/Systemic"
+  },
+  {
+   "id": "Red Eyes",
+   "label": "Red Eyes",
+   "category": "Febrile/Systemic"
+  },
+  {
+   "id": "Severe Body or Muscle Pain",
+   "label": "Severe Body or Muscle Pain",
+   "category": "Febrile/Systemic"
+  },
+  {
+   "id": "Swollen Lymph Nodes",
+   "label": "Swollen Lymph Nodes",
+   "category": "Febrile/Systemic"
+  },
+  {
+   "id": "Yellow Eyes or Skin",
+   "label": "Yellow Eyes or Skin",
+   "category": "Febrile/Systemic"
+  },
+  {
+   "id": "Black Skin Sore",
+   "label": "Black Skin Sore",
+   "category": "Dermatological"
+  },
+  {
+   "id": "Itching",
+   "label": "Itching",
+   "category": "Dermatological"
+  },
+  {
+   "id": "Rash",
+   "label": "Rash",
+   "category": "Dermatological"
+  },
+  {
+   "id": "Skin Lesions",
+   "label": "Skin Lesions",
+   "category": "Dermatological"
+  },
+  {
+   "id": "Swelling",
+   "label": "Swelling",
+   "category": "Dermatological"
+  },
+  {
+   "id": "Bulging Soft Spot (infant)",
+   "label": "Bulging Soft Spot (infant)",
+   "category": "Neurological"
+  },
+  {
+   "id": "Confusion or Unconsciousness",
+   "label": "Confusion or Unconsciousness",
+   "category": "Neurological"
+  },
+  {
+   "id": "Stiff Neck",
+   "label": "Stiff Neck",
+   "category": "Neurological"
+  },
+  {
+   "id": "Sudden Weakness of Arm or Leg",
+   "label": "Sudden Weakness of Arm or Leg",
+   "category": "Neurological"
+  },
+  {
+   "id": "Unexplained Bleeding",
+   "label": "Unexplained Bleeding",
+   "category": "Haemorrhagic"
+  }
+ ],
+ "regions": [
+  {
+   "id": "reg-dadaab",
+   "label": "Dadaab"
+  },
+  {
+   "id": "reg-kalobeyei",
+   "label": "Kalobeyei"
+  }
+ ],
+ "sub_counties": [
+  {
+   "id": "Garissa-Dadaab",
+   "label": "Dadaab",
+   "region": "reg-dadaab"
+  },
+  {
+   "id": "Garissa-Fafi",
+   "label": "Fafi",
+   "region": "reg-dadaab"
+  },
+  {
+   "id": "Garissa-Liboi",
+   "label": "Liboi",
+   "region": "reg-dadaab"
+  },
+  {
+   "id": "Turkana-Lokichogio",
+   "label": "Lokichogio",
+   "region": "reg-kalobeyei"
+  },
+  {
+   "id": "Turkana-Turkana West",
+   "label": "Turkana West",
+   "region": "reg-kalobeyei"
+  }
+ ]
+}
