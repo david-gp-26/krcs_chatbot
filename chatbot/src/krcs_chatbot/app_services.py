@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from .normalise import contains_phrase, normalise
@@ -100,6 +100,14 @@ class AppData:
     @classmethod
     def load(cls, path: Path) -> AppData:
         return cls.from_dict(json.loads(Path(path).read_text(encoding="utf-8")))
+
+    def with_base(self, app_url: str, site_url: str) -> AppData:
+        """Links made absolute: `app_url` replaces the base; otherwise a relative base is put under `site_url`."""
+        if app_url:
+            return replace(self, url=app_url.rstrip("/"))
+        if site_url and not self.url.startswith(("http://", "https://")):
+            return replace(self, url=site_url.rstrip("/") + "/" + self.url.lstrip("/"))
+        return self
 
     def link(self, service: ServiceEntry) -> str:
         return f"{self.url}{service.path}"

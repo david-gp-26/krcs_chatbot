@@ -6,8 +6,9 @@ import pytest
 
 from frappe_side.reports import QueryRejected, fill_count_message, run_query, validate_query
 from krcs_chatbot.app_services import AppData
+from krcs_chatbot.config import Settings
 from krcs_chatbot.intent import Intent, classify_intent
-from krcs_chatbot.pipeline import ChatRequest
+from krcs_chatbot.pipeline import ChatRequest, ResponseSupportPipeline
 from krcs_chatbot.reports import parse_period
 
 from .conftest import TODAY
@@ -145,7 +146,8 @@ def test_service_directory_follows_capabilities(pipeline):
     assert full.outcome == "info" and full.reason == "service_catalogue" and full.route == Intent.APP_SERVICES
     keys = [s.key for s in full.services]
     assert "reports" in keys and "audit-log" in keys
-    assert "- Reports: View case reports (/surveillance/reports)" in full.message
+    assert full.message.startswith("You can use these services in the KRCS surveillance app:\n\n1. Dashboard:")
+    assert "\n\n2. Reports: View case reports\n/surveillance/reports\n\n" in full.message
     assert "count reports" in full.message
 
     chp = ask(pipeline, "what can you do", capabilities=["create_reports"])
@@ -164,6 +166,23 @@ def test_navigation_to_one_service(pipeline):
 
     sw = ask(pipeline, "ramani iko wapi", language="sw")
     assert sw.message.startswith("Surveillance Map: Angalia ramani ya ufuatiliaji\nFungua:")
+
+
+def test_links_are_absolute_for_whatsapp():
+    app = AppData.from_dict({"url": "/surveillance", "services": []})
+    assert app.with_base("", "https://site.example/").url == "https://site.example/surveillance"
+    assert app.with_base("https://other.example/app/", "https://site.example").url == "https://other.example/app"
+    assert app.with_base("", "").url == "/surveillance"
+    absolute = AppData.from_dict({"url": "https://krcs.example/surveillance", "services": []})
+    assert absolute.with_base("", "https://site.example").url == "https://krcs.example/surveillance"
+
+
+def test_service_links_use_the_frappe_site():
+    settings = Settings(source="file", frappe_url="https://site.example", knowledge_base_method="")
+    p = ResponseSupportPipeline.from_settings(settings)
+    p.reload()
+    r = p.chat(ChatRequest("Where can I see the map?", SO, capabilities=ALL_CAPS))
+    assert r.message.endswith("Open: https://site.example/surveillance/surveillance-map")
 
 
 def test_app_block_from_frappe_overrides_bundled_file():

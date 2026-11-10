@@ -258,7 +258,7 @@ Response:
 | `services[]` | For `info`: `{key, label, path, link, description}` of the services offered, for links or buttons |
 | `options[]` | `{number, protocol_id, title}` for `clarify` |
 | `protocol` | `{protocol_id, language, source_version, title, citation, placeholder, icd11}` for `answer` |
-| `documents[]` | `{id, title, version, section, page, citation, category, diseases, regions, language, score, confidence}` for `reference`; the first is the passage shown |
+| `documents[]` | `{id, doc, title, version, section, page, citation, category, diseases, regions, language, score, confidence}` for `reference`; the first is the passage shown |
 | `escalate` | `true` when the question must go to a person |
 | `confidence`, `latency_ms`, `trace` | For the log only (`trace.knowledge_base_error` when the search failed; `trace.language_variety` is what the message looked like, `en`, `sw`, `sheng` or `mixed`, while `language` stays `en`/`sw`). When `language` is `null`, Sheng and mixed messages are answered in Kiswahili |
 
@@ -277,6 +277,9 @@ What Frappe does with each outcome:
 - **count:** run `query` as the user and fill in `message` (§3a), then show it.
 - **info:** a fixed reply about the app: the service directory, one service's link, or why the user cannot
   have a count or a service. Show `message`; `services` can be shown as links. Not escalated.
+  Also the safety refusals, by `reason`: `blocked_instruction` (the message tries to override the bot's
+  instructions), `prescription_boundary` and `diagnosis_boundary` (asks for a dose or a diagnosis; fixed referral
+  text, `route = mixed` so the channel can still offer a report). Nothing is retrieved for these.
 
 **Service unavailable** (timeout, connection error, 5xx; retry once): do not show an error or
 generate text. Show this fixed reply, escalate and log the error:
@@ -286,6 +289,26 @@ generate text. Show this fixed reply, escalate and log the error:
 
 > Huduma ya miongozo haipatikani kwa sasa, kwa hivyo sijajibu. Swali lako limetumwa kwa {contact}.
 > Ikiwa ni dharura, fuata utaratibu wako wa kawaida wa kuripoti dharura.
+
+## 3b. Voice notes: Frappe → service
+
+`POST <service_url>/transcribe?request_id=...` with the audio as the raw body, its type in `Content-Type`
+and the service token. Returns `{request_id, text, language, confidence, usable, duration_seconds, model, latency_ms}`.
+Leave out `language` so the service detects the spoken language (`language` in the reply). The reporter's menu
+language says nothing about how they speak. `language=en` or `sw` forces it, which is for evaluation only. With
+`KRCS_STT_MODEL_SW` set, Kiswahili notes go to that model and English ones to `KRCS_STT_MODEL`. `model` names the
+one used.
+Use `text` only when `usable` is true (`confidence` is at least `KRCS_STT_MIN_CONFIDENCE`), then treat it as typed text;
+otherwise ask the person to type.
+
+| Status | Meaning |
+|---|---|
+| 503 | `KRCS_STT_MODEL` is not set |
+| 413 | Larger than `KRCS_STT_MAX_BYTES` |
+| 422 | Empty, undecodable, or longer than `KRCS_STT_MAX_SECONDS` |
+
+`POST /extract` also returns `safety` (`blocked_instruction`, `prescription_boundary`, `diagnosis_boundary` or `null`).
+On `blocked_instruction` it returns no fields and `is_report = false`.
 
 ## 3a. Report counts: Frappe runs the query
 
@@ -337,7 +360,7 @@ returns the same status, or `503` until a corpus is loaded.
 
 Suggested, to fit the existing capability model:
 
-- **Chatbot Query Log** (already named in `view_chatbot_logs`): user, channel, question,
+- **Chatbot Query Log** (`surveillance.chatbot_log`, on main; links `documents[0].doc` to the Knowledge Document): user, channel, question,
   roles, region, language, outcome, reason, protocol, confidence, reply, `corpus_version`,
   `trace`, report `query`, latency, service error. Holds personal data: set a retention period (Kenya Data
   Protection Act 2019).

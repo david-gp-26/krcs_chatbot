@@ -11,17 +11,15 @@ the service never infers identity from message text. Frappe stores every result 
 from __future__ import annotations
 
 import asyncio
-import hmac
 import logging
 from contextlib import asynccontextmanager, suppress
 from datetime import date
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
-from . import __version__
+from . import __version__, safety
 from .config import Settings
 from .extraction import Extractor, Vocabulary, load_lexicon
 from .intent import classify_intent
@@ -29,6 +27,8 @@ from .language import detect_language
 from .models import ICD11Code
 from .normalise import AliasData
 from .pipeline import ChatRequest, Index, NotReady, ResponseSupportPipeline
+from .speech import speech_router, token_check
+from .transcription import Transcriber, build_transcriber
 
 log = logging.getLogger("krcs_chatbot")
 
@@ -98,6 +98,7 @@ class DocumentRef(BaseModel):
     """A Knowledge Base passage (outcome "reference"); the first one is the passage shown."""
 
     id: str
+    doc: str = ""  # the Knowledge Document, which Frappe's Chatbot Query Log links to
     title: str
     version: str
     section: str
@@ -247,6 +248,8 @@ class ExtractOut(BaseModel):
     missing: list[str]
     autofill_threshold: float
     latency_ms: float
+    # safety.py's reason when the text is refused or needs a referral. blocked_instruction: nothing is extracted.
+    safety: str | None = None
 
 
 class CorpusStatus(BaseModel):
@@ -311,8 +314,14 @@ async def _refresh_loop(p: ResponseSupportPipeline, seconds: int) -> None:
             log.warning("corpus refresh failed: %s", exc)
 
 
-def create_app(pipeline: ResponseSupportPipeline | None = None, settings: Settings | None = None) -> FastAPI:
+def create_app(
+    pipeline: ResponseSupportPipeline | None = None,
+    settings: Settings | None = None,
+    transcriber: Transcriber | None = None,
+) -> FastAPI:
     settings = settings or (pipeline.settings if pipeline else Settings.from_env())
+    if transcriber is None:
+        transcriber = build_transcriber(settings)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -339,13 +348,7 @@ def create_app(pipeline: ResponseSupportPipeline | None = None, settings: Settin
     app.state.pipeline = pipeline
     lexicon = load_lexicon(settings.lexicon_path)
     file_aliases = AliasData.load(settings.aliases_path)
-    bearer = HTTPBearer(auto_error=False)
-
-    def authorised(creds: HTTPAuthorizationCredentials | None = Depends(bearer)) -> None:
-        if not settings.service_token:
-            return
-        if creds is None or not hmac.compare_digest(creds.credentials, settings.service_token):
-            raise HTTPException(401, "invalid service token")
+    authorised = token_check(settings)
 
     def get_pipeline(request: Request) -> ResponseSupportPipeline:
         p = request.app.state.pipeline
@@ -405,7 +408,14 @@ def create_app(pipeline: ResponseSupportPipeline | None = None, settings: Settin
         vocab = Vocabulary(**body.vocabulary.model_dump())
         r = Extractor(lexicon, aliases).extract(body.text, vocab, body.today or date.today(), body.language)
         log.info("extract %s", {"request_id": body.request_id, "fields": sorted(r.fields), "threat": r.threat})
-        return ExtractOut(request_id=body.request_id, **r.to_dict())
+        out = r.to_dict()
+        # Extraction has no roles: a reporter here is treated as the public.
+        reason = safety.check(body.text, ["Guest"], bool(r.mentioned_diseases))
+        if reason == safety.BLOCKED_INSTRUCTION:
+            out.update(is_report=False, fields={}, mentioned_diseases=[], danger_signs=[], threat="routine")
+        return ExtractOut(request_id=body.request_id, safety=reason, **out)
+
+    app.include_router(speech_router(settings, transcriber, authorised))
 
     @app.post("/chat", response_model=ChatOut, dependencies=[Depends(authorised)])
     def chat(body: ChatIn, p: ResponseSupportPipeline = Depends(get_pipeline)) -> ChatOut:
@@ -433,6 +443,7 @@ def create_app(pipeline: ResponseSupportPipeline | None = None, settings: Settin
             documents=[
                 DocumentRef(
                     id=d.id,
+                    doc=d.document,
                     title=d.title,
                     version=d.version,
                     section=d.section,

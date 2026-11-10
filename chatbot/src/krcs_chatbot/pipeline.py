@@ -16,6 +16,7 @@ from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 from pathlib import Path
 
+from . import safety
 from .access import AccessContext, AccessDecision, filter_records
 from .app_services import AppData, ServiceEntry
 from .audit import AuditLog
@@ -29,7 +30,9 @@ from .models import ProtocolRecord
 from .normalise import AliasData, QueryAnalysis
 from .renderer import (
     render_answer,
+    render_blocked,
     render_clarify,
+    render_clinical_referral,
     render_escalate,
     render_greeting,
     render_reference,
@@ -237,7 +240,7 @@ class ResponseSupportPipeline:
                 version=bundle.version,
                 loaded_at=bundle.loaded_at,
                 escalation_contact=bundle.overrides.get("escalation_contact") or self.settings.escalation_contact,
-                app=bundle.app or self.default_app(),
+                app=(bundle.app or self.default_app()).with_base(self.settings.app_url, self.settings.frappe_url),
             )
             if previous is not None and hasattr(previous.retriever, "drop"):
                 previous.retriever.drop()  # e.g. delete the superseded Chroma/Qdrant collection
@@ -352,7 +355,25 @@ class ResponseSupportPipeline:
             protocol=record,
         )
 
+    def _refusal(self, idx: Index, req: ChatRequest, request_id: str, language: str) -> ChatResult | None:
+        """Checked before anything is retrieved. Refusals are not escalated: nothing here needs a person's answer."""
+        analysis = idx.aliases.analyse(req.message)
+        reason = safety.check(req.message, req.roles, bool(analysis.diseases))
+        if reason is None:
+            return None
+        if reason == safety.BLOCKED_INSTRUCTION:
+            return ChatResult(
+                request_id, Intent.UNKNOWN, "info", reason, language, render_blocked(language), analysis=analysis
+            )
+        # Someone may well be sick, so the channel also offers a report (route "mixed").
+        return ChatResult(
+            request_id, Intent.MIXED, "info", reason, language, render_clinical_referral(language), analysis=analysis
+        )
+
     def _query(self, idx: Index, req: ChatRequest, request_id: str, language: str) -> ChatResult:
+        refused = self._refusal(idx, req, request_id, language)
+        if refused:
+            return refused
         intent = classify_intent(req.message)
 
         if intent.intent == Intent.GREETING:
@@ -396,7 +417,7 @@ class ResponseSupportPipeline:
                     "reference",
                     "knowledge_base",
                     language,
-                    render_reference(found.hits[0], language),
+                    found.public_reply or render_reference(found.hits[0], language),
                     ranked=ranked,
                     intent=intent,
                     analysis=analysis,

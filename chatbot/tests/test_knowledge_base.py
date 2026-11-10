@@ -668,6 +668,7 @@ def test_chat_api_returns_documents_and_trace(kb_pipeline):
     assert r["documents"] == [
         {
             "id": "KBP-0001",
+            "doc": "KB-DOC-1",
             "title": "IDSR Technical Guidelines",
             "version": "3rd ed. 2022",
             "section": "Cholera",

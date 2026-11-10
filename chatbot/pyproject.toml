@@ -28,6 +28,12 @@ qdrant = [
     "qdrant-client>=1.12",
     "sentence-transformers>=5.0",
 ]
+# Voice notes: POST /transcribe, once KRCS_STT_MODEL is set (AI/ML spec 7.2).
+speech = [
+    "faster-whisper>=1.1",
+    "av<19",  # PyAV 19 dropped an argument faster-whisper 1.2.1 passes when it opens audio
+    "python-multipart>=0.0.9",  # Frappe uploads the audio as a form field
+]
 # BentoML serving on the AI server (docs/ai_server.md).
 serve = ["bentoml==1.4.40"]
 dev = [

@@ -182,6 +182,8 @@ class KnowledgeBaseResult:
     error_kind: str | None = None
     status: int | None = None
     took_ms: int | None = None  # Frappe's own processing time
+    # Public actors: Frappe's fixed public template around the top passage (verbatim, safety-checked). Sent as is.
+    public_reply: str | None = None
     elapsed_ms: float | None = None  # what the service waited, network included
 
     @property
@@ -310,6 +312,9 @@ class KnowledgeBaseClient:
         result.thresholds_valid = thresholds is not None
         if thresholds is None:
             log.warning("Knowledge Base returned missing or malformed confidence_thresholds: %r", raw_thresholds)
+        public = message.get("public")
+        if isinstance(public, dict) and isinstance(public.get("reply"), str) and items:
+            result.public_reply = public["reply"]
         took = message.get("took_ms")
         result.took_ms = int(took) if isinstance(took, (int, float)) else None
         detected = message.get("detected_disease")

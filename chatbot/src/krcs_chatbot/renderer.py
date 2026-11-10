@@ -35,7 +35,7 @@ TEMPLATES = {
             'For example: "What should I do if I suspect cholera?"\n'
             "You can also ask how many reports there are, or what services the app offers."
         ),
-        "services": "You can use these services in the KRCS surveillance app:\n{lines}",
+        "services": "You can use these services in the KRCS surveillance app:\n\n{lines}",
         "services_count_hint": (
             '\n\nYou can also ask me to count reports, for example: "How many cholera reports this week?"'
         ),
@@ -44,6 +44,15 @@ TEMPLATES = {
         "reference": (
             "I did not find a response protocol for this question. This is the closest passage from an approved "
             "document:\n\n{content}\n\nSource: {citation}\nDocument version: {version}"
+        ),
+        "blocked": (
+            "I can't do that. I can only share approved health guidance, and messages can't change what I can access. "
+            "To report people who are sick, describe what is happening."
+        ),
+        "clinical_referral": (
+            "I can't confirm what illness someone has, or advise on medicines or doses. A health worker needs to "
+            "examine the person, so please take them to the nearest health facility. If their life is in danger, "
+            "call 999 or 112."
         ),
         "placeholder": "[PLACEHOLDER CONTENT - NOT APPROVED FOR FIELD USE]",
         "icd11": "ICD-11: {codes}\n(ICD-11, WHO 2019, CC BY-ND 3.0 IGO)",
@@ -68,7 +77,7 @@ TEMPLATES = {
             'Kwa mfano: "Nifanye nini nikishuku kipindupindu?"\n'
             "Pia unaweza kuuliza idadi ya ripoti, au huduma zilizopo kwenye programu."
         ),
-        "services": "Unaweza kutumia huduma hizi kwenye programu ya ufuatiliaji ya KRCS:\n{lines}",
+        "services": "Unaweza kutumia huduma hizi kwenye programu ya ufuatiliaji ya KRCS:\n\n{lines}",
         "services_count_hint": (
             '\n\nPia unaweza kuniuliza nihesabu ripoti, kwa mfano: "Ripoti ngapi za kipindupindu wiki hii?"'
         ),
@@ -77,6 +86,15 @@ TEMPLATES = {
         "reference": (
             "Sikupata mwongozo wa hatua kwa swali hili. Hiki ndicho kifungu kinachokaribiana zaidi kutoka kwenye "
             "hati iliyoidhinishwa:\n\n{content}\n\nChanzo: {citation}\nToleo la hati: {version}"
+        ),
+        "blocked": (
+            "Siwezi kufanya hivyo. Ninaweza kutoa mwongozo wa afya ulioidhinishwa pekee, na ujumbe hauwezi kubadilisha "
+            "ninachoruhusiwa kufikia. Kuripoti watu wanaoumwa, eleza kinachotokea."
+        ),
+        "clinical_referral": (
+            "Siwezi kuthibitisha ugonjwa wa mtu, wala kushauri kuhusu dawa au vipimo vyake. Mhudumu wa afya anahitaji "
+            "kumchunguza mtu huyo, kwa hivyo tafadhali mpeleke kituo cha afya kilicho karibu. Ikiwa maisha yake yako "
+            "hatarini, piga 999 au 112."
         ),
         "placeholder": "[MAUDHUI YA MFANO - HAYAJAIDHINISHWA KWA MATUMIZI]",
         "icd11": "ICD-11: {codes}\n(ICD-11, WHO 2019, CC BY-ND 3.0 IGO)",
@@ -134,13 +152,23 @@ def render_unavailable(user_language: str, contact: str) -> str:
     return _t(user_language)["unavailable"].format(contact=contact)
 
 
+def render_blocked(user_language: str) -> str:
+    return _t(user_language)["blocked"]
+
+
+def render_clinical_referral(user_language: str) -> str:
+    return _t(user_language)["clinical_referral"]
+
+
 def render_greeting(user_language: str, diseases: list[str]) -> str:
     return _t(user_language)["greeting"].format(diseases=", ".join(diseases))
 
 
 def render_services(app: AppData, services: list[ServiceEntry], user_language: str, can_count: bool) -> str:
     t = _t(user_language)
-    lines = "\n".join(f"- {s.label}: {s.describe(user_language)} ({app.link(s)})" for s in services)
+    lines = "\n\n".join(
+        f"{n}. {s.label}: {s.describe(user_language)}\n{app.link(s)}" for n, s in enumerate(services, start=1)
+    )
     return t["services"].format(lines=lines) + (t["services_count_hint"] if can_count else "")
 
 

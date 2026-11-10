@@ -48,6 +48,9 @@ class Settings:
     aliases_path: Path = DATA_DIR / "disease_aliases.json"
     # The app's service directory and regions, used when Frappe's corpus payload has no `app` block.
     app_reference_path: Path = DATA_DIR / "app_reference.json"
+    # Base URL of the app's pages in reply links, e.g. "https://<site>/surveillance". Empty = the app block's `url`,
+    # prefixed with frappe_url when it is a relative path, so links open from WhatsApp.
+    app_url: str = ""
     # Everyday English / Kiswahili words per Frappe Symptom, for free-text extraction (POST /extract).
     lexicon_path: Path = DATA_DIR / "symptom_lexicon.json"
 
@@ -72,6 +75,18 @@ class Settings:
     chroma_collection: str = "response_protocols"
     qdrant_url: str = ":memory:"
     qdrant_collection: str = "response_protocols"
+
+    # Speech to text (POST /transcribe). Empty = off. A CTranslate2 model name or path; see transcription.py.
+    stt_model: str = ""
+    # Optional Kiswahili model (e.g. a CTranslate2 conversion of msingiai/sauti-asr). When set, each note goes to the
+    # model for its detected language: Kiswahili here, English to stt_model. Both stay loaded (~1 GB each at int8).
+    stt_model_sw: str = ""
+    stt_compute_type: str = "int8"
+    stt_max_new_tokens: int = 128
+    # Below this the channel asks the reporter to type. Provisional: calibrate on real CHP audio.
+    stt_min_confidence: float = 0.5
+    stt_max_bytes: int = 16 * 1024 * 1024  # WhatsApp's limit for audio
+    stt_max_seconds: int = 300
 
     # Languages whose content may be served when none exists in the user's language.
     fallback_languages: tuple[str, ...] = ("en",)

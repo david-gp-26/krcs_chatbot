@@ -90,8 +90,9 @@ serves the existing FastAPI app unchanged at the root path, so callers use the c
 | Configuration | `chatbot/.env` (template `chatbot/.env.example`), loaded by systemd |
 | Authentication | Bearer token `KRCS_SERVICE_TOKEN`; requests without it get 401 |
 | Health | `GET /health` (process up), `GET /ready` (corpus loaded; 503 until then) |
-| Callers | WhatsApp bot (`POST /chat`, `POST /extract`); later the Frappe chatbot method |
-| Outbound | HTTPS to the Frappe site, for the corpus and the Knowledge Base fallback |
+| Callers | WhatsApp bot, which runs inside Frappe on `10.249.99.8` (`POST /chat`, `POST /extract`). URL and token are set in WhatsApp Settings (`chatbot_url`, `chatbot_token`). |
+| Data received | **Not de-identified:** the user's own message text, and `user_ref` (the sender's phone number, or the staff member's Frappe login). TLS is required before real users. |
+| Outbound | HTTPS to `publichealth.goodpartnerske.org` (Knowledge Base and disease vocabulary), as a Frappe user with the `kb_service` capability. Must resolve to the internal IP; see below. |
 
 ### Install
 
@@ -127,16 +128,53 @@ cd /opt/krcs-agents && git pull && chatbot/.venv/bin/pip install -e "chatbot[ser
 sudo systemctl restart krcs-chatbot
 ```
 
+## Speech to text (`krcs-speech`)
+
+One speech service for voice notes (AI/ML spec 6.3, 7.2), used by two callers in Frappe:
+
+- `surveillance.transcription` (web team): a background job after a report with a voice note is saved. It writes the
+  text on the attachment row for officers and retries hourly.
+- The WhatsApp conversation, when **Transcribe Voice Notes** is on in WhatsApp Settings: the text is used to fill
+  in the report while the reporter waits, then saved on the same row (status Done), so the background job skips it.
+
+Both read the site config `stt_url` and `stt_token`, and both upload the audio as the form field `file`.
+
+| Item | Value |
+|---|---|
+| Entry point | `krcs_chatbot.speech_service:SpeechService` (`chatbot/src/krcs_chatbot/speech_service.py`) |
+| Port | 3200. Separate from the chatbot (3100), so a 1 to 4 minute note on CPU does not hold up chat answers. |
+| Process | systemd unit [`chatbot/deploy/krcs-speech.service`](../chatbot/deploy/krcs-speech.service) |
+| Configuration | `chatbot/speech.env`: `KRCS_SERVICE_TOKEN` (the Frappe `stt_token`), `KRCS_STT_MODEL` (detects the language, transcribes English), `KRCS_STT_MODEL_SW` (Kiswahili), `KRCS_STT_MAX_NEW_TOKENS=128` |
+| Health | `GET /health`, `GET /ready` (503 until a model is configured) |
+| Data received | The audio only. Neither the audio nor the text is kept or logged. |
+| MLflow | Not registered yet. Spec 6.5 asks for the speech model, and any Kiswahili fine-tuning runs, to be tracked there. |
+
+Leave `KRCS_STT_MODEL` empty in the chatbot's own `.env`, so the models are loaded once, here.
+
+```bash
+cd /opt/krcs-agents/chatbot && .venv/bin/pip install -e ".[serve,speech]"
+cp .env.example speech.env && chmod 600 speech.env      # set the STT values and a new token
+sudo cp deploy/krcs-speech.service /etc/systemd/system/  # replace the <...> placeholders first
+sudo systemctl daemon-reload && sudo systemctl enable --now krcs-speech
+sudo ufw allow from 10.249.99.8 to any port 3200 proto tcp
+curl -s localhost:3200/ready
+```
+
+On Frappe: `bench --site <site> set-config stt_url http://10.249.99.50:3200`, and `stt_token` set the same way
+(type it with `read -rs`, never in chat). Then the background transcripts work. Turn on **Transcribe Voice Notes**
+only once a model reaches a word error rate of 25% or better on real CHP voice notes (spec 7.2). Measured on 30
+recorded notes: 29.6% with language routing.
+
 ## Network path, authentication and data
 
 | Item | Current state |
 |---|---|
-| Caller | Frappe (staging) |
+| Caller | Frappe server `gp-betterpay`, connecting from `10.249.99.8` |
 | Endpoint | `POST http://10.249.99.50:3000/v1/classify_batch` over the private network |
-| Firewall | `ufw` allows port 3000 only from allow-listed IPs. The staging server's IP is on the list. |
+| Firewall | `ufw` allows 3000 and 3100 from `10.249.99.8` (Frappe), and 3000 from `172.26.99.2` (a developer laptop on the OpenVPN subnet `172.26.99.0/24`). Before 2026-11-03 only the laptop was allowed on 3000, so Frappe could not reach the classifier. |
 | Authentication | Bearer token, stored in the Frappe site config |
 | Transport | Plain HTTP on the private network. No TLS yet. |
-| Data sent | De-identified only: symptom names and an age group. No names, phone numbers or places. |
+| Data sent | Classifier: de-identified only (symptom names and an age group). Chatbot: see its section above. |
 
 ### Frappe-side resilience
 
@@ -146,6 +184,15 @@ sudo systemctl restart krcs-chatbot
 | Response cache | 15 min |
 | Back-off after a failure | 60 s |
 | Degraded mode | The page works without the AI server |
+
+### Reaching Frappe from the AI server
+
+The AI server and Frappe sit behind the same pfSense firewall, which has NAT reflection off. Inside the network,
+`publichealth.goodpartnerske.org` (public IP `62.12.113.35`) lands on pfSense's own admin page and its self-signed
+certificate, so TLS verification fails. The name must resolve to Frappe's internal IP instead: a pfSense DNS Resolver
+host override (preferred), or an `/etc/hosts` entry on the AI server. Frappe is expected at `10.249.99.8`; confirm
+with `curl --resolve publichealth.goodpartnerske.org:443:10.249.99.8 https://publichealth.goodpartnerske.org/`. Keep
+`KRCS_FRAPPE_URL` as the hostname so the certificate matches. Never disable certificate verification.
 
 ## Planned hardening (before production)
 

@@ -14,6 +14,6 @@ from .api import app
 
 
 @bentoml.asgi_app(app)
-@bentoml.service(name="krcs-chatbot", workers=1, traffic={"timeout": 30})
+@bentoml.service(name="krcs-chatbot", workers=1, traffic={"timeout": 90})  # long enough for a voice note on CPU
 class ChatbotService:
     pass
