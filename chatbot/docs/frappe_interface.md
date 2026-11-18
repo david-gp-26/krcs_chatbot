@@ -290,22 +290,10 @@ generate text. Show this fixed reply, escalate and log the error:
 > Huduma ya miongozo haipatikani kwa sasa, kwa hivyo sijajibu. Swali lako limetumwa kwa {contact}.
 > Ikiwa ni dharura, fuata utaratibu wako wa kawaida wa kuripoti dharura.
 
-## 3b. Voice notes: Frappe → service
+## 3b. Voice notes
 
-`POST <service_url>/transcribe?request_id=...` with the audio as the raw body, its type in `Content-Type`
-and the service token. Returns `{request_id, text, language, confidence, usable, duration_seconds, model, latency_ms}`.
-Leave out `language` so the service detects the spoken language (`language` in the reply). The reporter's menu
-language says nothing about how they speak. `language=en` or `sw` forces it, which is for evaluation only. With
-`KRCS_STT_MODEL_SW` set, Kiswahili notes go to that model and English ones to `KRCS_STT_MODEL`. `model` names the
-one used.
-Use `text` only when `usable` is true (`confidence` is at least `KRCS_STT_MIN_CONFIDENCE`), then treat it as typed text;
-otherwise ask the person to type.
-
-| Status | Meaning |
-|---|---|
-| 503 | `KRCS_STT_MODEL` is not set |
-| 413 | Larger than `KRCS_STT_MAX_BYTES` |
-| 422 | Empty, undecodable, or longer than `KRCS_STT_MAX_SECONDS` |
+Not handled by this service. Frappe sends voice notes to the web team's speech-to-text service on the AI server
+(`surveillance/transcription.py`, site config `stt_url`, `stt_token`); the WhatsApp conversation uses the same one.
 
 `POST /extract` also returns `safety` (`blocked_instruction`, `prescription_boundary`, `diagnosis_boundary` or `null`).
 On `blocked_instruction` it returns no fields and `is_report = false`.

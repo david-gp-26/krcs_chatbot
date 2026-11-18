@@ -76,18 +76,6 @@ class Settings:
     qdrant_url: str = ":memory:"
     qdrant_collection: str = "response_protocols"
 
-    # Speech to text (POST /transcribe). Empty = off. A CTranslate2 model name or path; see transcription.py.
-    stt_model: str = ""
-    # Optional Kiswahili model (e.g. a CTranslate2 conversion of msingiai/sauti-asr). When set, each note goes to the
-    # model for its detected language: Kiswahili here, English to stt_model. Both stay loaded (~1 GB each at int8).
-    stt_model_sw: str = ""
-    stt_compute_type: str = "int8"
-    stt_max_new_tokens: int = 128
-    # Below this the channel asks the reporter to type. Provisional: calibrate on real CHP audio.
-    stt_min_confidence: float = 0.5
-    stt_max_bytes: int = 16 * 1024 * 1024  # WhatsApp's limit for audio
-    stt_max_seconds: int = 300
-
     # Languages whose content may be served when none exists in the user's language.
     fallback_languages: tuple[str, ...] = ("en",)
 

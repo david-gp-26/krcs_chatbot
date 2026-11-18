@@ -179,9 +179,9 @@ unit (`deploy/krcs-chatbot.service`). Install steps, firewall rules and how What
 .venv/Scripts/bentoml serve krcs_chatbot.service:ChatbotService --port 3100
 ```
 
-Speech to text runs as its own BentoML service on port 3200 (`krcs_chatbot.speech_service:SpeechService`,
-`deploy/krcs-speech.service`), shared by the WhatsApp conversation and Frappe's background transcription. See
-[`../docs/ai_server.md`](../docs/ai_server.md#speech-to-text-krcs-speech).
+Voice notes are not transcribed here. Frappe sends them to the speech-to-text service the web team deployed on the
+AI server (`surveillance/transcription.py`, site config `stt_url`, `stt_token`). See
+[`../docs/ai_server.md`](../docs/ai_server.md#speech-to-text).
 
 ## Sheng and code-switched questions
 

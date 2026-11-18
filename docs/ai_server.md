@@ -128,42 +128,19 @@ cd /opt/krcs-agents && git pull && chatbot/.venv/bin/pip install -e "chatbot[ser
 sudo systemctl restart krcs-chatbot
 ```
 
-## Speech to text (`krcs-speech`)
+## Speech to text
 
-One speech service for voice notes (AI/ML spec 6.3, 7.2), used by two callers in Frappe:
+Voice notes are transcribed by the web team's speech-to-text service on this server (Whisper large-v3-turbo), not
+by anything in this repo. Its token is in `~/stt_token.txt` here. Frappe calls it from two places, both through the
+site config `stt_url` and `stt_token`:
 
-- `surveillance.transcription` (web team): a background job after a report with a voice note is saved. It writes the
-  text on the attachment row for officers and retries hourly.
-- The WhatsApp conversation, when **Transcribe Voice Notes** is on in WhatsApp Settings: the text is used to fill
-  in the report while the reporter waits, then saved on the same row (status Done), so the background job skips it.
+- `surveillance.transcription`: a background job after a report with a voice note is saved. It writes the text on
+  the attachment row for officers and retries hourly.
+- The WhatsApp conversation, when **Transcribe Voice Notes** is on in WhatsApp Settings: the text fills in the report
+  while the reporter waits, then is saved on the same row (status Done), so the background job skips it.
 
-Both read the site config `stt_url` and `stt_token`, and both upload the audio as the form field `file`.
-
-| Item | Value |
-|---|---|
-| Entry point | `krcs_chatbot.speech_service:SpeechService` (`chatbot/src/krcs_chatbot/speech_service.py`) |
-| Port | 3200. Separate from the chatbot (3100), so a 1 to 4 minute note on CPU does not hold up chat answers. |
-| Process | systemd unit [`chatbot/deploy/krcs-speech.service`](../chatbot/deploy/krcs-speech.service) |
-| Configuration | `chatbot/speech.env`: `KRCS_SERVICE_TOKEN` (the Frappe `stt_token`), `KRCS_STT_MODEL` (detects the language, transcribes English), `KRCS_STT_MODEL_SW` (Kiswahili), `KRCS_STT_MAX_NEW_TOKENS=128` |
-| Health | `GET /health`, `GET /ready` (503 until a model is configured) |
-| Data received | The audio only. Neither the audio nor the text is kept or logged. |
-| MLflow | Not registered yet. Spec 6.5 asks for the speech model, and any Kiswahili fine-tuning runs, to be tracked there. |
-
-Leave `KRCS_STT_MODEL` empty in the chatbot's own `.env`, so the models are loaded once, here.
-
-```bash
-cd /opt/krcs-agents/chatbot && .venv/bin/pip install -e ".[serve,speech]"
-cp .env.example speech.env && chmod 600 speech.env      # set the STT values and a new token
-sudo cp deploy/krcs-speech.service /etc/systemd/system/  # replace the <...> placeholders first
-sudo systemctl daemon-reload && sudo systemctl enable --now krcs-speech
-sudo ufw allow from 10.249.99.8 to any port 3200 proto tcp
-curl -s localhost:3200/ready
-```
-
-On Frappe: `bench --site <site> set-config stt_url http://10.249.99.50:3200`, and `stt_token` set the same way
-(type it with `read -rs`, never in chat). Then the background transcripts work. Turn on **Transcribe Voice Notes**
-only once a model reaches a word error rate of 25% or better on real CHP voice notes (spec 7.2). Measured on 30
-recorded notes: 29.6% with language routing.
+Both send `POST <stt_url>/transcribe` with a bearer token, the audio as the form field `file`, and the form field
+`language` (`en`, `sw` or `auto`). The service returns `{text, language}`.
 
 ## Network path, authentication and data
 

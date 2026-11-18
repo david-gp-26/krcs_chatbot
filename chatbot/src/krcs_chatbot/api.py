@@ -11,12 +11,14 @@ the service never infers identity from message text. Frappe stores every result 
 from __future__ import annotations
 
 import asyncio
+import hmac
 import logging
 from contextlib import asynccontextmanager, suppress
 from datetime import date
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
 from . import __version__, safety
@@ -27,8 +29,6 @@ from .language import detect_language
 from .models import ICD11Code
 from .normalise import AliasData
 from .pipeline import ChatRequest, Index, NotReady, ResponseSupportPipeline
-from .speech import speech_router, token_check
-from .transcription import Transcriber, build_transcriber
 
 log = logging.getLogger("krcs_chatbot")
 
@@ -314,14 +314,24 @@ async def _refresh_loop(p: ResponseSupportPipeline, seconds: int) -> None:
             log.warning("corpus refresh failed: %s", exc)
 
 
+def token_check(settings: Settings):
+    """The bearer-token dependency: KRCS_SERVICE_TOKEN, or no check when it is unset (development only)."""
+    bearer = HTTPBearer(auto_error=False)
+
+    def authorised(creds: HTTPAuthorizationCredentials | None = Depends(bearer)) -> None:
+        if not settings.service_token:
+            return
+        if creds is None or not hmac.compare_digest(creds.credentials, settings.service_token):
+            raise HTTPException(401, "invalid service token")
+
+    return authorised
+
+
 def create_app(
     pipeline: ResponseSupportPipeline | None = None,
     settings: Settings | None = None,
-    transcriber: Transcriber | None = None,
 ) -> FastAPI:
     settings = settings or (pipeline.settings if pipeline else Settings.from_env())
-    if transcriber is None:
-        transcriber = build_transcriber(settings)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -414,8 +424,6 @@ def create_app(
         if reason == safety.BLOCKED_INSTRUCTION:
             out.update(is_report=False, fields={}, mentioned_diseases=[], danger_signs=[], threat="routine")
         return ExtractOut(request_id=body.request_id, safety=reason, **out)
-
-    app.include_router(speech_router(settings, transcriber, authorised))
 
     @app.post("/chat", response_model=ChatOut, dependencies=[Depends(authorised)])
     def chat(body: ChatIn, p: ResponseSupportPipeline = Depends(get_pipeline)) -> ChatOut:
