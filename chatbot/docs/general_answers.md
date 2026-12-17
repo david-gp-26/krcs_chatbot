@@ -30,6 +30,7 @@ If any one of them is unclear, the question is **not** obvious and goes to a per
 | What a disease is and how it spreads | "What is cholera?", "How do people get rabies?", "Is measles contagious?" |
 | What a word or symptom means | "What is dehydration?", "What does 'outbreak' mean?" |
 | When to seek care, in general | "When should someone with diarrhoea go to a clinic?" (always ends with the danger signs and "go now") |
+| Myths and misconceptions | "Can you get malaria from drinking dirty water?", "Do vaccines make children infertile?" (the answer says what is true, plainly and without mocking the belief) |
 | Vaccination in general | "Why do children need the measles vaccine?" (not schedules, doses, or whether someone should get one) |
 | How to use the service | how to report, what happens after a report, how to send a voice note or location, how to change language |
 | About KRCS | what KRCS does, that the service covers Dadaab and Kalobeyei |
