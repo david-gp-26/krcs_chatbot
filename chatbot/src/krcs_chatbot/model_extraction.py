@@ -50,7 +50,7 @@ from .extraction import (
     symptom_key,
     words,
 )
-from .llm import claude_chat
+from .llm import anthropic_chat
 
 log = logging.getLogger(__name__)
 
@@ -166,7 +166,7 @@ class ModelExtractor:
         self.model = model
         self.timeout = timeout
         self.api_key = api_key
-        self.api = api  # "openai" (/chat/completions), "ollama" (/api/chat, thinking off) or "anthropic" (Claude)
+        self.api = api  # "openai" (/chat/completions), "ollama" (/api/chat, thinking off) or "anthropic" (the Anthropic API)
         self.client = client or httpx.Client()
         self.name = f"rules-1.0+model:{model}"
         self.raw_log: dict | None = None  # set to {} to keep each raw model answer by message text (evaluation)
@@ -194,7 +194,7 @@ class ModelExtractor:
             {"role": "user", "content": _prompt(text, vocab, today)},
         ]
         if self.api == "anthropic":
-            content = claude_chat(
+            content = anthropic_chat(
                 self.client, self.url, self.model, self.api_key, self.timeout, SYSTEM, messages[1]["content"],
                 _schema(), 1024,
             )  # fmt: skip

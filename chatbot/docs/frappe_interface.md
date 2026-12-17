@@ -488,7 +488,7 @@ KRCS_KNOWLEDGE_BASE_PUBLIC=false                                # community user
 # §3c triage and general answers; empty URL = rules only.
 KRCS_GENERAL_MODEL_URL=https://api.anthropic.com
 KRCS_GENERAL_MODEL_API=anthropic
-KRCS_GENERAL_MODEL=claude-sonnet-5-5
+KRCS_GENERAL_MODEL=<model id>
 KRCS_GENERAL_MODEL_KEY=<Anthropic API key>
 KRCS_GENERAL_MODEL_TIMEOUT=4
 ```

@@ -1,5 +1,5 @@
 """One chat call to a local open model (Qwen, Gemma) on Ollama or an OpenAI-compatible server (vLLM, llama.cpp),
-or to Claude (api="anthropic").
+or to the Anthropic API (api="anthropic").
 
 Shared by triage.py and general_answer.py. Thinking is turned off on Ollama (Qwen3 otherwise reasons at length
 first), and temperature is 0 so the same question gets the same answer.
@@ -15,7 +15,7 @@ import httpx
 
 
 def _closed(schema):
-    """Claude's structured outputs need `additionalProperties: false` on every object; add it where missing."""
+    """The Anthropic API's structured outputs need `additionalProperties: false` on every object; add it where missing."""
     if isinstance(schema, dict):
         out = {k: _closed(v) for k, v in schema.items()}
         kinds = out.get("type")
@@ -27,13 +27,13 @@ def _closed(schema):
     return schema
 
 
-ANTHROPIC_VERSION = "2023-06-01"  # the same API version Frappe's Knowledge Base (kb_claude.py) sends
-# Current Claude models think first by default, and thinking counts toward max_tokens. The callers' caps (200 for an
-# answer, 256 for triage) are sized for the reply alone, so Claude gets this much more; length is still checked after.
-CLAUDE_THINKING_ROOM = 2048
+ANTHROPIC_VERSION = "2023-06-01"  # the same API version Frappe's Knowledge Base sends
+# Current models on the Anthropic API think first by default, and thinking counts toward max_tokens. The callers' caps (200 for an
+# answer, 256 for triage) are sized for the reply alone, so they get this much more; length is still checked after.
+THINKING_ROOM = 2048
 
 
-def claude_chat(
+def anthropic_chat(
     client: httpx.Client,
     url: str,
     model: str,
@@ -44,7 +44,7 @@ def claude_chat(
     schema: dict | None = None,
     max_tokens: int | None = None,
 ) -> str:
-    """One call to Claude's Messages API, straight over HTTP (no SDK to install).
+    """One call to the Anthropic Messages API, straight over HTTP (no SDK to install).
     URL: https://api.anthropic.com; key: an Anthropic API key.
 
     Low effort keeps it quick. No retry: a slow or failed call falls back to the rules inside the caller's timeout.
@@ -55,7 +55,7 @@ def claude_chat(
         output_config["format"] = {"type": "json_schema", "schema": _closed(schema)}
     body = {
         "model": model,
-        "max_tokens": (max_tokens or 1024) + CLAUDE_THINKING_ROOM,
+        "max_tokens": (max_tokens or 1024) + THINKING_ROOM,
         "system": system,
         "messages": [{"role": "user", "content": user}],
         "output_config": output_config,
@@ -69,13 +69,13 @@ def claude_chat(
             kind = r.json().get("error", {}).get("type") or ""
         except ValueError:
             kind = ""
-        raise RuntimeError(f"Claude HTTP {r.status_code} {kind}".strip())
+        raise RuntimeError(f"Anthropic API HTTP {r.status_code} {kind}".strip())
     out = r.json()
     if out.get("stop_reason") == "refusal":
-        raise RuntimeError("Claude declined the request")
+        raise RuntimeError("The model declined the request")
     text = "".join(b.get("text", "") for b in out.get("content", []) if b.get("type") == "text").strip()
     if out.get("stop_reason") == "max_tokens":
-        raise RuntimeError("Claude ran out of tokens" + ("" if text else " before answering"))
+        raise RuntimeError("The model ran out of tokens" + ("" if text else " before answering"))
     return text
 
 
@@ -84,7 +84,7 @@ class ModelEndpoint:
     url: str
     model: str
     # "ollama" (/api/chat, URL = server root), "openai" (/chat/completions, URL ends in /v1) or "anthropic"
-    # (Claude; URL https://api.anthropic.com, key = Anthropic API key)
+    # (URL https://api.anthropic.com, key = Anthropic API key)
     api: str = "ollama"
     timeout: float = 6.0
     api_key: str = ""
@@ -92,7 +92,7 @@ class ModelEndpoint:
 
     def chat(self, system: str, user: str, schema: dict | None = None, max_tokens: int | None = None) -> str:
         if self.api == "anthropic":
-            return claude_chat(
+            return anthropic_chat(
                 self.client, self.url, self.model, self.api_key, self.timeout, system, user, schema, max_tokens
             )
         headers = {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
