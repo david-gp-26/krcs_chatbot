@@ -20,6 +20,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import statistics
 import sys
 from collections import defaultdict
 from datetime import date
@@ -27,6 +29,7 @@ from pathlib import Path
 
 from .config import DATA_DIR, Settings
 from .extraction import AUTOFILL_THRESHOLD, Extractor, Vocabulary, load_lexicon, words
+from .model_extraction import ModelExtractor, ReplayExtractor
 from .normalise import AliasData
 
 TODAY = date(2026, 10, 23)  # the date the bundled labels assume
@@ -51,13 +54,18 @@ def same(field: str, got, want) -> bool:
     return got == want
 
 
-def evaluate(cases: list[dict], extractor: Extractor, vocab: Vocabulary, today: date = TODAY) -> dict:
+def evaluate(cases: list[dict], extractor: Extractor | ModelExtractor, vocab: Vocabulary, today: date = TODAY) -> dict:
     per = defaultdict(lambda: {"filled": 0, "correct": 0, "labelled": 0, "found": 0})
     by_lang = defaultdict(lambda: {"filled": 0, "correct": 0})
     report_ok = danger_want = danger_hit = 0
     errors = []
+    latencies, used = [], "rules-1.0"
     for case in cases:
         r = extractor.extract(case["text"], vocab, today, case.get("language"))
+        latencies.append(r.latency_ms)
+        used = r.extractor
+        if any(n.startswith("model unavailable") for n in r.notes):
+            errors.append({"id": case["id"], "field": "(model)", "got": r.notes[-1], "want": "an answer"})
         expected = case.get("expected", {})
         report_ok += r.is_report == case["is_report"]
         for sign in case.get("danger", []):
@@ -102,6 +110,9 @@ def evaluate(cases: list[dict], extractor: Extractor, vocab: Vocabulary, today: 
     found = sum(v["found"] for v in per.values())
     return {
         "n_cases": len(cases),
+        "extractor": used,
+        "latency_ms_median": round(statistics.median(latencies), 1) if latencies else None,
+        "latency_ms_max": round(max(latencies), 1) if latencies else None,
         "autofill_threshold": AUTOFILL_THRESHOLD,
         "target_pct": TARGET * 100,
         "autofill_accuracy_pct": pct(correct, filled),
@@ -130,14 +141,31 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--vocabulary", default=str(DATA_DIR / "extraction_vocabulary_demo.json"))
     parser.add_argument("--json", action="store_true", help="print the full report as JSON")
     parser.add_argument("--show-errors", action="store_true")
+    parser.add_argument("--model-url", help="model server, e.g. http://localhost:11434 with --model-api ollama")
+    parser.add_argument("--model-api", default="openai", choices=["openai", "ollama", "anthropic"])
+    parser.add_argument("--model-key", default="", help="API key; with --model-api anthropic, defaults to "
+                        "$ANTHROPIC_API_KEY")  # fmt: skip
+    parser.add_argument("--model", default="gemma3:4b")
+    parser.add_argument("--model-timeout", type=float, default=120.0, help="seconds; generous, for CPU runs")
+    parser.add_argument(
+        "--replay",
+        help="results JSON from the Kaggle notebook (v2+): re-run the merge on its saved raw answers for --model",
+    )
     args = parser.parse_args(argv)
     s = Settings.from_env()
     extractor = Extractor(load_lexicon(s.lexicon_path), AliasData.load(s.aliases_path))
+    if args.replay:
+        raw = json.loads(Path(args.replay).read_text(encoding="utf-8"))["raw_answers"][args.model]
+        extractor = ReplayExtractor(extractor, raw, args.model)
+    elif args.model_url:
+        key = args.model_key or (os.environ.get("ANTHROPIC_API_KEY", "") if args.model_api == "anthropic" else "")
+        extractor = ModelExtractor(extractor, args.model_url, args.model, args.model_timeout, key, api=args.model_api)
     report = evaluate(load_cases(Path(args.dataset)), extractor, load_vocabulary(Path(args.vocabulary)))
     if args.json:
         print(json.dumps(report, indent=2, default=str))
         return 0 if report["meets_target"] else 1
-    print(f"cases: {report['n_cases']}  threshold: {report['autofill_threshold']}")
+    print(f"cases: {report['n_cases']}  threshold: {report['autofill_threshold']}  extractor: {report['extractor']}")
+    print(f"latency: median {report['latency_ms_median']} ms, max {report['latency_ms_max']} ms")
     print(f"autofill accuracy: {report['autofill_accuracy_pct']}%  (target {report['target_pct']}%)")
     print(f"coverage (filled in correctly / labelled): {report['coverage_pct']}%")
     print(

@@ -812,6 +812,7 @@ class Extraction:
     notes: list[str]
     latency_ms: float = 0.0
     question: bool = False  # asked as a question, with no count of people (intent router: protocol_query)
+    extractor: str = EXTRACTOR  # "rules-1.0", or "rules-1.0+model:<name>" when a model helped (model_extraction)
 
     @property
     def is_report(self) -> bool:
@@ -845,7 +846,7 @@ class Extraction:
 
     def to_dict(self) -> dict:
         return {
-            "extractor": EXTRACTOR,
+            "extractor": self.extractor,
             "language": self.language,
             "intent": self.intent,
             "is_report": self.is_report,
