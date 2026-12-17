@@ -24,7 +24,8 @@ future channels ──────────┘
 
 The service **never generates clinical text**. Every reply is approved protocol content copied
 verbatim with its source and version, or one of a few fixed templates (clarify, escalate,
-greeting, report count, service directory).
+greeting, report count, service directory). The one exception, once switched on: labelled general answers to
+easy questions with no approved document behind them (§3c); never diagnosis, treatment or outbreak information.
 
 ## 1. What already exists in the app
 
@@ -298,6 +299,96 @@ Not handled by this service. Frappe sends voice notes to the web team's speech-t
 `POST /extract` also returns `safety` (`blocked_instruction`, `prescription_boundary`, `diagnosis_boundary` or `null`).
 On `blocked_instruction` it returns no fields and `is_report = false`.
 
+## 3c. Triage and general answers: `knowledge_base.ask` → service
+
+**Status:** service side built (`/triage`, `/general-answer`); Frappe side in review. Rules:
+[`general_answers.md`](general_answers.md) (draft, to be signed off by KRCS).
+
+Web, mobile and WhatsApp all ask questions through `surveillance.knowledge_base.ask`, so both calls go **inside
+`ask()`**, once, and every channel gets them without channel code. They fill two gaps: urgent questions that were
+handed to the desk like any other, and easy general questions ("how do I protect my family from malaria?") with no
+approved document behind them, which got no answer.
+
+### Order inside `ask()`
+
+1. **`POST /triage`** with the question. On `decision = urgent`: return the urgent outcome (below), alert the desk,
+   stop. No document search, no model answer.
+2. **Approved documents**, as today, searching with `search_query` from step 1 instead of the raw question.
+3. **Staff only: trusted websites**, as today, when the documents don't answer.
+4. **`POST /general-answer`**, only when steps 2–3 found nothing **and** step 1 said `decision = answer`. For
+   everyone, staff and public alike (the roll-out starts with staff only for two weeks: a site config switch).
+   On `ok = true`, return `text` as the answer.
+5. Otherwise escalate, as today.
+
+A `refer` decision does not stop steps 2–3: approved content may still answer it. It only rules out step 4.
+
+### `POST /triage`
+
+Same bearer token as `/chat`.
+
+| Request field | Value |
+|---|---|
+| `text` | The question, max 4,000 characters |
+| `roles` | The asker's Frappe roles as for `/chat` (§3); `[]` for a community member |
+| `request_id` | The `correlation_id` of `ask()`, for tracing |
+
+| Response field | Meaning |
+|---|---|
+| `decision` | `urgent`, `refer` or `answer` |
+| `kind` | For `urgent`: `danger_sign`, `self_harm` or `violence` (picks the reply); else empty |
+| `topic` | The policy topic (`prevention`, `what_is`, `treatment`, `danger_sign`, …), for the log |
+| `language` | `en` or `sw`, the language to answer in. Send it to `/general-answer` |
+| `search_query` | The text to search the documents with: the question plus plain-English terms, spelling fixed ("rabbies" → rabies, "miguu imelegea" → sudden floppy legs). Equals the question when the model added nothing |
+| `search_terms`, `reasons`, `source`, `model`, `latency_ms` | For the log only |
+
+Fixed rules (urgent words in English, Kiswahili and Sheng; the dose, diagnosis and prompt-trick refusals) run first and
+the model can only make a decision stricter. Without a model, or when it fails or is slow, the rules decide alone and
+nothing is `answer`. `/triage` never fails because of the model: only an outage of the service itself is an error.
+
+### `POST /general-answer`
+
+| Request field | Value |
+|---|---|
+| `text` | The question, as sent to `/triage` |
+| `language` | `language` from `/triage` |
+| `request_id` | As above |
+
+| Response field | Meaning |
+|---|---|
+| `ok` | `true`: send `text`. `false`: send nothing from it, escalate as today |
+| `text` | The answer, at most about 80 words, ending with the fixed label *"General information, not official KRCS guidance. If someone is very sick, go to a health facility or call 1199."* (Kiswahili label to be reviewed). Shown unchanged; never edited or shortened |
+| `reason` | Why not, when `ok = false` (`model_unavailable:…`, a failed output check, or the rules found it urgent or refused) |
+| `flags`, `model`, `latency_ms`, `language` | For the log |
+
+Every answer is checked before it is returned (no medicine names, doses, diagnosis of a person, promises, reasoning
+text, wrong language, over 100 words); one that fails comes back `ok = false`. `503` means no model is configured:
+treat it like `ok = false`.
+
+### Urgent outcome
+
+`ask()` returns it like any other answer, so channels only display it:
+
+- the reply is a fixed, KRCS-approved text by `kind`: `danger_sign` → go to a health facility now / call 1199;
+  `self_harm` and `violence` → the hotline. Keep the texts in one place in Frappe for all channels (today they exist
+  only in the WhatsApp module's translations, `emergency` and `urgent`);
+- Frappe alerts the desk on the server, like an escalation marked urgent. No channel code;
+- WhatsApp also runs its own urgent check before asking (`conversation/core.urgent`). Keep it (instant, no model),
+  but alert once per question: skip the alert in `ask()` when the WhatsApp module has already raised one for that
+  message, or the reverse.
+
+### Logging
+
+On the Chatbot Query Log record that `ask()` already writes: `mode = general` for a general answer, plus triage's
+`decision`, `kind`, `topic` and `model`, and `/general-answer`'s `model`, `flags` and `reason`. An urgent outcome is
+logged with its alert. Each week someone reviews a sample of `general` answers (policy step 8).
+
+### Timeouts
+
+Ours to tune, not a WhatsApp limit: questions are answered in Frappe's background job. Suggested: 5 s for `/triage`,
+8 s for `/general-answer` (each service call has a 4 s model budget inside). On a timeout or connection error:
+`/triage` → search the documents with the raw question and skip step 4; `/general-answer` → escalate. The asker never
+gets an error from either.
+
 ## 3a. Report counts: Frappe runs the query
 
 Added 12 October 2026. Questions like "How many cholera reports in Nairobi this week?", "Show case reports by
@@ -394,11 +485,20 @@ KRCS_KNOWLEDGE_BASE_METHOD=surveillance.knowledge_base.search   # §2a; empty = 
 KRCS_KNOWLEDGE_BASE_MIN_CONFIDENCE=high                         # or medium
 KRCS_KNOWLEDGE_BASE_AUDIENCES=                                  # roles the KB knows; empty = send all
 KRCS_KNOWLEDGE_BASE_PUBLIC=false                                # community users get no KB passages
+# §3c triage and general answers; empty URL = rules only.
+KRCS_GENERAL_MODEL_URL=https://api.anthropic.com
+KRCS_GENERAL_MODEL_API=anthropic
+KRCS_GENERAL_MODEL=<model id>
+KRCS_GENERAL_MODEL_KEY=<Anthropic API key>
+KRCS_GENERAL_MODEL_TIMEOUT=4
 ```
 
 Run it on a private network that only Frappe can reach.
 
 ## 8. Decisions needed from KRCS
+
+- General answers (§3c), after implementation: sign-off on the allowed and never lists, the label wording (with the
+  Kiswahili check), the urgent reply texts, and who reviews the weekly sample ([`general_answers.md`](general_answers.md)).
 
 - Community (non-staff) WhatsApp users: should any protocol content reach them? With no
   protocol role, every question they ask is escalated.

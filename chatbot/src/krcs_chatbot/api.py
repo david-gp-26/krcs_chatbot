@@ -16,6 +16,7 @@ import logging
 from contextlib import asynccontextmanager, suppress
 from datetime import date
 
+import httpx
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -24,11 +25,15 @@ from pydantic import BaseModel, Field
 from . import __version__, safety
 from .config import Settings
 from .extraction import Extractor, Vocabulary, load_lexicon
+from .general_answer import GeneralAnswerer
 from .intent import classify_intent
 from .language import detect_language
+from .llm import ModelEndpoint
+from .model_extraction import ModelExtractor
 from .models import ICD11Code
 from .normalise import AliasData
 from .pipeline import ChatRequest, Index, NotReady, ResponseSupportPipeline
+from .triage import Triager
 
 log = logging.getLogger("krcs_chatbot")
 
@@ -252,6 +257,43 @@ class ExtractOut(BaseModel):
     safety: str | None = None
 
 
+class TriageIn(BaseModel):
+    text: str = Field(min_length=1, max_length=4000)
+    roles: list[str] = []  # the asker's Frappe roles; [] = a community member
+    request_id: str | None = None
+
+
+class TriageOut(BaseModel):
+    request_id: str | None
+    decision: str  # urgent | refer | answer
+    kind: str  # for urgent: danger_sign | self_harm | violence
+    topic: str
+    language: str
+    search_terms: str
+    search_query: str  # the text to search the Knowledge Base with
+    reasons: list[str]
+    source: str  # rules | rules+model
+    model: str
+    latency_ms: float
+
+
+class GeneralAnswerIn(BaseModel):
+    text: str = Field(min_length=1, max_length=4000)
+    language: str = "en"  # from /triage
+    request_id: str | None = None
+
+
+class GeneralAnswerOut(BaseModel):
+    request_id: str | None
+    ok: bool  # false: send nothing, hand the question to a person
+    text: str  # the answer with its label, when ok
+    reason: str
+    language: str
+    model: str
+    latency_ms: float
+    flags: list[str]
+
+
 class CorpusStatus(BaseModel):
     status: str
     source: str
@@ -358,7 +400,21 @@ def create_app(
     app.state.pipeline = pipeline
     lexicon = load_lexicon(settings.lexicon_path)
     file_aliases = AliasData.load(settings.aliases_path)
+    model_client = httpx.Client() if settings.extraction_model_url else None
     authorised = token_check(settings)
+    general = (
+        ModelEndpoint(
+            settings.general_model_url,
+            settings.general_model,
+            settings.general_model_api,
+            settings.general_model_timeout,
+            settings.general_model_key,
+        )
+        if settings.general_model_url
+        else None
+    )
+    triager = Triager(general)
+    answerer = GeneralAnswerer(general) if general else None
 
     def get_pipeline(request: Request) -> ResponseSupportPipeline:
         p = request.app.state.pipeline
@@ -416,7 +472,18 @@ def create_app(
         p = request.app.state.pipeline
         aliases = p.index.aliases if p is not None and p.ready else file_aliases
         vocab = Vocabulary(**body.vocabulary.model_dump())
-        r = Extractor(lexicon, aliases).extract(body.text, vocab, body.today or date.today(), body.language)
+        extractor = Extractor(lexicon, aliases)
+        if settings.extraction_model_url:
+            extractor = ModelExtractor(
+                extractor,
+                settings.extraction_model_url,
+                settings.extraction_model,
+                settings.extraction_model_timeout,
+                settings.extraction_model_key,
+                model_client,
+                settings.extraction_model_api,
+            )
+        r = extractor.extract(body.text, vocab, body.today or date.today(), body.language)
         log.info("extract %s", {"request_id": body.request_id, "fields": sorted(r.fields), "threat": r.threat})
         out = r.to_dict()
         # Extraction has no roles: a reporter here is treated as the public.
@@ -424,6 +491,29 @@ def create_app(
         if reason == safety.BLOCKED_INSTRUCTION:
             out.update(is_report=False, fields={}, mentioned_diseases=[], danger_signs=[], threat="routine")
         return ExtractOut(request_id=body.request_id, safety=reason, **out)
+
+    @app.post("/triage", response_model=TriageOut, dependencies=[Depends(authorised)])
+    def triage(body: TriageIn) -> TriageOut:
+        """What to do with a question before the Knowledge Base: urgent, refer or answer (triage.py)."""
+        t = triager.triage(body.text, body.roles)
+        log.info("triage %s", {"request_id": body.request_id, "decision": t.decision, "kind": t.kind})
+        out = t.to_dict()
+        return TriageOut(request_id=body.request_id, search_query=t.search_query(body.text), **out)
+
+    @app.post("/general-answer", response_model=GeneralAnswerOut, dependencies=[Depends(authorised)])
+    def general_answer(body: GeneralAnswerIn) -> GeneralAnswerOut:
+        """A labelled general answer, for a question /triage marked "answer" that the Knowledge Base could not
+        answer (general_answer.py). Re-triages first: a caller that skipped /triage cannot get an urgent question
+        answered."""
+        if answerer is None:
+            raise HTTPException(503, "no general model configured (KRCS_GENERAL_MODEL_URL)")
+        t = triager.rules(body.text)
+        if t.reasons != ["rules:no_model"]:  # urgent words, or a safety refusal (medicines, diagnosis, tricks)
+            return GeneralAnswerOut(request_id=body.request_id, ok=False, text="", reason=t.reasons[0],
+                                    language=body.language, model="", latency_ms=0.0, flags=[])  # fmt: skip
+        a = answerer.answer(body.text, body.language)
+        log.info("general-answer %s", {"request_id": body.request_id, "ok": a.ok, "reason": a.reason})
+        return GeneralAnswerOut(request_id=body.request_id, **a.to_dict())
 
     @app.post("/chat", response_model=ChatOut, dependencies=[Depends(authorised)])
     def chat(body: ChatIn, p: ResponseSupportPipeline = Depends(get_pipeline)) -> ChatOut:
