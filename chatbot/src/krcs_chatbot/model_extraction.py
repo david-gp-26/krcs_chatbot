@@ -1,4 +1,4 @@
-"""Model-assisted extraction (PLAN 4a): a small open model (Gemma or Qwen) reads the message as well as the rules.
+"""Model-assisted extraction: a small open model (Gemma or Qwen) reads the message as well as the rules.
 
 The rules in extraction.py stay the base and the fallback. The model is asked for the same Case Report fields,
 each with the exact words of the message it took the value from. A value is kept only when:

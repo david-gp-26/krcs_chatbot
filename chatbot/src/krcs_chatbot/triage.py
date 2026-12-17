@@ -1,4 +1,4 @@
-"""Question triage (PLAN Step 7 and the gaps of the 14 Dec manual test): what to do with a question before, or
+"""Question triage (rules: docs/general_answers.md): what to do with a question before, or
 instead of, the Knowledge Base.
 
 Decisions:
@@ -7,7 +7,7 @@ Decisions:
 - "refer": not for the model to answer from its own knowledge (a particular person, diagnosis, medicines, outbreak
   status, protocol content, commitments, off-topic, prompt tricks). The Knowledge Base may still answer it from
   approved content; otherwise a person does.
-- "answer": a general, settled, harmless question (GENERAL_ANSWERS_POLICY.md). The Knowledge Base still goes first;
+- "answer": a general, settled, harmless question (docs/general_answers.md). The Knowledge Base still goes first;
   only when it has nothing may general_answer.py write a labelled answer.
 
 Two layers, and the stricter one wins:

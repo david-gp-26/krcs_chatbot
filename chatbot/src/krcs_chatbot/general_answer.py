@@ -1,4 +1,4 @@
-"""General answers from the model's own knowledge (PLAN Step 7, GENERAL_ANSWERS_POLICY.md).
+"""General answers from the model's own knowledge (rules: docs/general_answers.md).
 
 Only for a question triage.py marked "answer", and only after the Knowledge Base found no approved passage. The
 model writes at most about 80 words in the person's language, with no medicine names, doses or diagnosis, ending
@@ -24,7 +24,7 @@ MAX_WORDS = 100  # the prompt asks for 80; longer answers are cut back to whole 
 LABEL = {
     "en": "General information, not official KRCS guidance. If someone is very sick, go to a health facility or "
     "call 1199.",
-    # Kiswahili wording to be checked by a reviewer (GENERAL_ANSWERS_POLICY.md, step 6)
+    # Kiswahili wording to be checked by a reviewer (docs/general_answers.md)
     "sw": "Taarifa za jumla, si mwongozo rasmi wa KRCS. Mtu akiwa mgonjwa sana, nenda kituo cha afya au piga 1199.",
 }
 

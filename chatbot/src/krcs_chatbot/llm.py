@@ -45,7 +45,7 @@ def claude_chat(
     max_tokens: int | None = None,
 ) -> str:
     """One call to Claude's Messages API, straight over HTTP (no SDK to install). A stand-in until the fine-tuned
-    model is hosted (PLAN 4a/7f). URL: https://api.anthropic.com; key: an Anthropic API key.
+    model is hosted. URL: https://api.anthropic.com; key: an Anthropic API key.
 
     Low effort keeps it quick. No retry: a slow or failed call falls back to the rules inside the caller's timeout.
     A refusal raises, which the callers treat like any other model failure (rules alone).

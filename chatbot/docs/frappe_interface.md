@@ -301,9 +301,8 @@ On `blocked_instruction` it returns no fields and `is_report = false`.
 
 ## 3c. Triage and general answers: `knowledge_base.ask` → service
 
-**Status:** service side built (`/triage`, `/general-answer`); Frappe side to do. Rules:
-[`GENERAL_ANSWERS_POLICY.md`](../../../whatsapp/GENERAL_ANSWERS_POLICY.md) (draft, KRCS sign-off after implementation,
-PLAN 7c). Plan items 7d–7e.
+**Status:** service side built (`/triage`, `/general-answer`); Frappe side in review. Rules:
+[`general_answers.md`](general_answers.md) (draft, to be signed off by KRCS).
 
 Web, mobile and WhatsApp all ask questions through `surveillance.knowledge_base.ask`, so both calls go **inside
 `ask()`**, once, and every channel gets them without channel code. They fill two gaps: urgent questions that were
@@ -317,7 +316,7 @@ approved document behind them, which got no answer.
 2. **Approved documents**, as today, searching with `search_query` from step 1 instead of the raw question.
 3. **Staff only: trusted websites**, as today, when the documents don't answer.
 4. **`POST /general-answer`**, only when steps 2–3 found nothing **and** step 1 said `decision = answer`. For
-   everyone, staff and public alike (the policy starts with staff only for two weeks, 7g: a site config switch).
+   everyone, staff and public alike (the roll-out starts with staff only for two weeks: a site config switch).
    On `ok = true`, return `text` as the answer.
 5. Otherwise escalate, as today.
 
@@ -499,7 +498,7 @@ Run it on a private network that only Frappe can reach.
 ## 8. Decisions needed from KRCS
 
 - General answers (§3c), after implementation: sign-off on the allowed and never lists, the label wording (with the
-  Kiswahili check), the urgent reply texts, and who reviews the weekly sample (`GENERAL_ANSWERS_POLICY.md`).
+  Kiswahili check), the urgent reply texts, and who reviews the weekly sample ([`general_answers.md`](general_answers.md)).
 
 - Community (non-staff) WhatsApp users: should any protocol content reach them? With no
   protocol role, every question they ask is escalated.
