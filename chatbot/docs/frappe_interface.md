@@ -485,7 +485,7 @@ KRCS_KNOWLEDGE_BASE_METHOD=surveillance.knowledge_base.search   # §2a; empty = 
 KRCS_KNOWLEDGE_BASE_MIN_CONFIDENCE=high                         # or medium
 KRCS_KNOWLEDGE_BASE_AUDIENCES=                                  # roles the KB knows; empty = send all
 KRCS_KNOWLEDGE_BASE_PUBLIC=false                                # community users get no KB passages
-# §3c triage and general answers; empty URL = rules only. Claude stands in until the fine-tuned model is hosted.
+# §3c triage and general answers; empty URL = rules only.
 KRCS_GENERAL_MODEL_URL=https://api.anthropic.com
 KRCS_GENERAL_MODEL_API=anthropic
 KRCS_GENERAL_MODEL=claude-sonnet-5-5

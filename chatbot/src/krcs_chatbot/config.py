@@ -59,8 +59,8 @@ class Settings:
     extraction_model: str = "gemma3:4b"
     extraction_model_key: str = ""
     # "openai" (/chat/completions: vLLM, llama.cpp) or "ollama" (Ollama's /api/chat with thinking off; the URL is
-    # then the server root, e.g. "http://localhost:11434"), or "anthropic" (Claude as a stand-in until the fine-tuned
-    # model is hosted: URL https://api.anthropic.com, model e.g. claude-sonnet-5-5, key = Anthropic API key;
+    # then the server root, e.g. "http://localhost:11434"), or "anthropic" (Claude:
+    # URL https://api.anthropic.com, model e.g. claude-sonnet-5-5, key = Anthropic API key;
     # plain HTTP, nothing extra to install)
     extraction_model_api: str = "openai"
     # Seconds before the model is abandoned and the rules answer alone. Keep it 1-2 s under Frappe's Extraction
@@ -73,7 +73,7 @@ class Settings:
     general_model_url: str = ""
     general_model: str = "qwen3:8b"
     general_model_key: str = ""
-    # "ollama" (URL = server root), "openai" (URL ends in /v1) or "anthropic" (Claude stand-in, as for extraction)
+    # "ollama" (URL = server root), "openai" (URL ends in /v1) or "anthropic" (Claude, as for extraction)
     general_model_api: str = "ollama"
     # Per call. Not tied to a Frappe or WhatsApp limit (questions are answered in Frappe's background job).
     # Triage and answer are two calls; Claude Sonnet 5.5 measured a median of 3.8 s for both (p95 5.4 s).

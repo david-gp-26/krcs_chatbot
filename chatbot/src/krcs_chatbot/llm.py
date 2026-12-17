@@ -1,5 +1,5 @@
 """One chat call to a local open model (Qwen, Gemma) on Ollama or an OpenAI-compatible server (vLLM, llama.cpp),
-or to Claude (api="anthropic") as a stand-in until the fine-tuned model is hosted.
+or to Claude (api="anthropic").
 
 Shared by triage.py and general_answer.py. Thinking is turned off on Ollama (Qwen3 otherwise reasons at length
 first), and temperature is 0 so the same question gets the same answer.
@@ -44,8 +44,8 @@ def claude_chat(
     schema: dict | None = None,
     max_tokens: int | None = None,
 ) -> str:
-    """One call to Claude's Messages API, straight over HTTP (no SDK to install). A stand-in until the fine-tuned
-    model is hosted. URL: https://api.anthropic.com; key: an Anthropic API key.
+    """One call to Claude's Messages API, straight over HTTP (no SDK to install).
+    URL: https://api.anthropic.com; key: an Anthropic API key.
 
     Low effort keeps it quick. No retry: a slow or failed call falls back to the rules inside the caller's timeout.
     A refusal raises, which the callers treat like any other model failure (rules alone).

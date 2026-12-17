@@ -1,4 +1,4 @@
-"""Claude as the stand-in model (api="anthropic") against a fake Anthropic API: no key or network needed."""
+"""Claude (api="anthropic") against a fake Anthropic API: no key or network needed."""
 
 import json
 from datetime import date

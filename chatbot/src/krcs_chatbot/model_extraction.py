@@ -194,7 +194,6 @@ class ModelExtractor:
             {"role": "user", "content": _prompt(text, vocab, today)},
         ]
         if self.api == "anthropic":
-            # Claude as a stand-in until the fine-tuned model is hosted
             content = claude_chat(
                 self.client, self.url, self.model, self.api_key, self.timeout, SYSTEM, messages[1]["content"],
                 _schema(), 1024,
